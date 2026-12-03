@@ -5,6 +5,11 @@
 - Comparison only with KILDA, the tool lpa-wgs replaces: `lpa-wgs-validate` has no `--g3` option any
   more, and the depth-window ratio is gone from the result tables, README, report and function
   figure. No lpa-wgs or KILDA number changes.
+- DOI 10.5281/zenodo.24794404 (all versions) in README, CITATION.cff, report, result page and
+  `PREFIX.report.json`.
+- Tests: the test BAM gives stored bytes on macOS, Linux and Windows with 1 and 4 threads
+  (`tests/cram.rs`); every manual link resolves and every command has a manual section
+  (`tests/manual.rs`).
 
 ## 0.1.0 (2026-12-03)
 

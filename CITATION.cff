@@ -7,6 +7,11 @@ authors:
     given-names: Peter
     affiliation: PJ Labs
     orcid: "https://orcid.org/0009-0001-3351-1179"
+doi: 10.5281/zenodo.24794404
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24794404
+    description: "All versions (concept DOI)"
 repository-code: "https://github.com/pjlabsdev/lpa-wgs"
 license: MIT
 version: 0.1.0

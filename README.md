@@ -1,5 +1,7 @@
 # lpa-wgs
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24794404.svg)](https://doi.org/10.5281/zenodo.24794404)
+
 LPA from whole-genome sequencing reads: the number of KIV-2 repeats of both chromosomes together
 with a 95 % interval, the copies of each allele where the reads tell them apart, and the genotypes
 of the Lp(a) variants rs10455872, rs3798220 and rs41272114. A single Rust program, no external tool
@@ -100,6 +102,12 @@ Download the package of your system from the releases page and start `lpa-wgs-st
 - [How it works, step by step](docs/ablauf.html) (German; open the file in a browser)
 - [Manual](docs/manual/README.md): commands, method, files, switches, run log, error codes, MCP server
 - [Validation](validation/README.md) and [changes](CHANGELOG.md)
+
+## Citation
+
+Jungwirth P. lpa-wgs: KIV-2 copy number and Lp(a) variants of LPA from whole-genome sequencing.
+PJ Labs software report. 2026. https://doi.org/10.5281/zenodo.24794404 (all versions). Report:
+[docs/paper/lpa-wgs-report.pdf](docs/paper/lpa-wgs-report.pdf).
 
 ## License
 

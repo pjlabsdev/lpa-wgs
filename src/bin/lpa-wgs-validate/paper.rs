@@ -383,7 +383,7 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ, mut html, mut fin) = (env!("CARGO_PKG_VERSION").to_string(), "December 2026".to_string(), String::new(), None, None, false);
+    let (mut version, mut date, mut doi, mut typ, mut html, mut fin) = (env!("CARGO_PKG_VERSION").to_string(), "December 2026".to_string(), "10.5281/zenodo.24794404".to_string(), None, None, false);
     let mut i = 0;
     while i < a.len() {
         if a[i] == "--final" {
