@@ -63,11 +63,13 @@ _lpa-wgs_ follows the design of hla-wgs [@hlawgs] and kir-wgs [@kirwgs]: one Rus
 lpa-wgs is one Rust program without run-time dependencies (@fig1). It reads paired FASTQ files, one FASTQ or a coordinate-sorted BAM or CRAM on GRCh38 or GRCh37; from alignments it takes the _LPA_ window and the unmapped reads. It reports the KIV-2 copy number of both chromosomes together with a 95 % interval, where the reads allow it the copies of each allele, and the genotypes of the three variants with a quality. It writes TSV, JSON, a report part for a combined genome report, a result page in German and English, and a run log of every step and decision.
 
 == Copy number
-The estimate was compared with the sum of KIV-2 copies of both assembled haplotypes (@fig2, @tab1). On «dev_n» development samples the mean absolute error was «dev_mae» copies (KILDA «dev_k_mae»). On «chk_n» check samples it was «chk_mae» copies with a median error of «chk_med»; «chk_w1» were within one copy and «chk_w2» within two, and the largest error was «chk_max». KILDA had a mean absolute error of «chk_k_mae» with a median of «chk_k_med»: it undercounts, and «chk_k_w1» of «chk_n» were within one copy. The 95 % interval of lpa-wgs covered the truth in «chk_ci» of «chk_n» check samples.
+The estimate was compared with the sum of KIV-2 copies of both assembled haplotypes (@fig2, @figbox, @tab1). On «dev_n» development samples the mean absolute error was «dev_mae» copies (KILDA «dev_k_mae»). On «chk_n» check samples it was «chk_mae» copies with a median error of «chk_med»; «chk_w1» were within one copy and «chk_w2» within two, and the largest error was «chk_max». KILDA had a mean absolute error of «chk_k_mae» with a median of «chk_k_med»: it undercounts, and «chk_k_w1» of «chk_n» were within one copy. The 95 % interval of lpa-wgs covered the truth in «chk_ci» of «chk_n» check samples.
 
 «unseen_par»
 
 #figure(placement: top, scope: "parent", image("fig2.svg", width: 100%), caption: [*Estimate against truth.* KIV-2 copies of both haplotypes in the assemblies (x) and the estimate from 30× short reads (y), for lpa-wgs and KILDA on the same reads. Dashed: estimate equals truth.]) <fig2>
+
+#figure(placement: top, scope: "parent", image("figbox.svg", width: 100%), caption: [*Error per sample.* Estimate minus truth in KIV-2 copies for every development, check and unseen sample, lpa-wgs (filled) and KILDA (open) on the same reads. Box: lower to upper quartile; line: median; whiskers: last value within 1.5 × the interquartile range; circles: values beyond. From `validation/results/*_points.tsv`.]) <figbox>
 
 #figure(placement: top, scope: "parent", kind: table, caption: [KIV-2 copy number against both assembled haplotypes. Errors in copies; within 1 and 2: samples with an absolute error of at most one or two copies; interval covers: samples whose truth lies in the 95 % interval of lpa-wgs.], «table_cn») <tab1>
 

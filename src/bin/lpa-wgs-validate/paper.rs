@@ -183,7 +183,71 @@ fn fig_scatter(p: &[(f64, f64, Option<f64>)], title: &str) -> String {
     svg(w, h, &o)
 }
 
-/// figure 3: mean absolute error by depth, lpa-wgs and KILDA, check samples
+/// quartile by linear interpolation between order statistics (type 7)
+fn quantile(s: &[f64], p: f64) -> f64 {
+    let i = (s.len() - 1) as f64 * p;
+    let (lo, hi) = (i.floor() as usize, i.ceil() as usize);
+    s[lo] + (s[hi] - s[lo]) * (i - lo as f64)
+}
+
+/// figure 3: box plots of the error per sample (estimate − truth) for each set, lpa-wgs filled, KILDA open;
+/// box from the lower to the upper quartile, line at the median, whiskers to the last value within
+/// 1.5 × the interquartile range, circles beyond
+fn fig_box(sets: &[(String, Vec<(f64, f64, Option<f64>)>)], title: &str) -> String {
+    let (w, top, label, pw, bh, gap, pad) = (760.0, 34.0, 170.0, 560.0, 14.0, 6.0, 14.0);
+    let (lo, hi) = (-10.0, 4.0);
+    let x = |v: f64| label + (v - lo) / (hi - lo) * pw;
+    let row = 2.0 * bh + gap + 2.0 * pad;
+    let yb = top + row * sets.len() as f64;
+    let h = yb + 58.0;
+    let mut o = vec![text(0.0, 14.0, title, 12.0, "start", INK, 500)];
+    let mut t = lo;
+    while t <= hi + 1e-9 {
+        let dash = if t == 0.0 { "" } else { r#" stroke-dasharray="3 3""# };
+        o.push(format!(r#"<line x1="{0:.1}" y1="{1:.1}" x2="{0:.1}" y2="{2:.1}" stroke="{3}" stroke-width="{4}"{dash}/>"#, x(t), top - 4.0, yb, if t == 0.0 { SUB } else { LINE }, if t == 0.0 { 0.8 } else { 1.0 }));
+        let lab = if t > 0.0 { format!("+{t:.0}") } else if t < 0.0 { format!("\u{2212}{:.0}", -t) } else { "0".into() };
+        o.push(text(x(t), yb + 14.0, &lab, 9.5, "middle", SUB, 400));
+        t += 2.0;
+    }
+    for (i, (name, p)) in sets.iter().enumerate() {
+        let y0 = top + row * i as f64;
+        o.push(text(0.0, y0 + pad + bh + 7.0, &format!("{name} ({})", p.len()), 10.5, "start", INK, 400));
+        let ours: Vec<f64> = p.iter().map(|q| q.1 - q.0).collect();
+        let theirs: Vec<f64> = p.iter().filter_map(|q| q.2.map(|k| k - q.0)).collect();
+        for (k, (vals, open)) in [(ours, false), (theirs, true)].into_iter().enumerate() {
+            if vals.is_empty() {
+                continue;
+            }
+            let mut s = vals;
+            s.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let (q1, med, q3) = (quantile(&s, 0.25), quantile(&s, 0.5), quantile(&s, 0.75));
+            let iqr = q3 - q1;
+            let wlo = *s.iter().find(|v| **v >= q1 - 1.5 * iqr).unwrap();
+            let whi = *s.iter().rev().find(|v| **v <= q3 + 1.5 * iqr).unwrap();
+            let yy = y0 + pad + k as f64 * (bh + gap);
+            let mid = yy + bh / 2.0;
+            o.push(line(x(wlo), mid, x(q1), mid, SUB, 1.0));
+            o.push(line(x(q3), mid, x(whi), mid, SUB, 1.0));
+            o.push(line(x(wlo), yy + 3.0, x(wlo), yy + bh - 3.0, SUB, 1.0));
+            o.push(line(x(whi), yy + 3.0, x(whi), yy + bh - 3.0, SUB, 1.0));
+            let (fill, stroke) = if open { ("none", GREY) } else { (GOLD, GOLD) };
+            o.push(format!(r#"<rect x="{:.1}" y="{yy:.1}" width="{:.1}" height="{bh:.1}" fill="{fill}" stroke="{stroke}" stroke-width="1.2"/>"#, x(q1), (x(q3) - x(q1)).max(1.5)));
+            o.push(line(x(med), yy, x(med), yy + bh, if open { INK } else { "#ffffff" }, 2.0));
+            for v in s.iter().filter(|v| **v < wlo || **v > whi) {
+                o.push(format!(r#"<circle cx="{:.1}" cy="{mid:.1}" r="2.2" fill="none" stroke="{SUB}" stroke-width="1"/>"#, x(*v)));
+            }
+        }
+    }
+    o.push(text(label + pw / 2.0, yb + 30.0, "estimate minus truth, KIV-2 copies", 9.5, "middle", SUB, 400));
+    let ly = h - 8.0;
+    o.push(rect(label, ly - 8.0, 10.0, 8.0, GOLD));
+    o.push(text(label + 15.0, ly, "lpa-wgs", 10.0, "start", INK, 400));
+    o.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="10" height="8" fill="none" stroke="{GREY}" stroke-width="1.2"/>"#, label + 90.0, ly - 8.0));
+    o.push(text(label + 105.0, ly, "KILDA", 10.0, "start", INK, 400));
+    svg(w, h, &o)
+}
+
+/// figure 4: mean absolute error by depth, lpa-wgs and KILDA, check samples
 fn fig_depth(rows: &[(String, f64, f64)], title: &str) -> String {
     let (w, top, rh) = (760.0, 34.0, 30.0);
     let h = top + rh * rows.len() as f64 + 34.0;
@@ -313,6 +377,8 @@ fn set_values(v: &mut HashMap<String, String>, p: &str, r: &Res) {
 struct Data {
     v: HashMap<String, String>,
     check_points: Vec<(f64, f64, Option<f64>)>,
+    /// per-sample points of every set that has a points file, in the order development, check, unseen
+    set_points: Vec<(String, Vec<(f64, f64, Option<f64>)>)>,
     depth: Vec<(String, f64, f64)>,
 }
 
@@ -379,7 +445,11 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
     }
     v.insert("table_cn".into(), cn_table(&tab));
     let check_points = points(&format!("{res}/check_points.tsv"));
-    Data { v, check_points, depth }
+    let mut set_points = vec![("Development".to_string(), points(&format!("{res}/dev_points.tsv"))), ("Check".to_string(), check_points.clone())];
+    if un.is_some() {
+        set_points.push(("Unseen".to_string(), points(&format!("{res}/unseen_points.tsv"))));
+    }
+    Data { v, check_points, set_points, depth }
 }
 
 pub fn main(a: &[&str]) {
@@ -413,6 +483,7 @@ pub fn main(a: &[&str]) {
     let figs = vec![
         ("fig1.svg".to_string(), fig_schema().into_bytes()),
         ("fig2.svg".to_string(), fig_scatter(&d.check_points, &format!("KIV-2 copies, estimate against truth, {n} check samples (30x)")).into_bytes()),
+        ("figbox.svg".to_string(), fig_box(&d.set_points, "Error per sample, estimate minus truth (30x)").into_bytes()),
         ("fig3.svg".to_string(), fig_depth(&d.depth, &format!("Error by sequencing depth, {n} check samples")).into_bytes()),
     ];
     let (pdf, pages) = pdf_bytes(&src, &figs);
