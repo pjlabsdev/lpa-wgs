@@ -21,11 +21,18 @@ pub fn regions(refs: &[(String, usize)]) -> Vec<String> {
     for (name, len) in refs {
         let n = name.as_str();
         if n == "chr6" || n == "6" {
-            let (s, e) = match *len {
-                GRCH38_CHR6 => GRCH38_WINDOW,
-                GRCH37_CHR6 => (GRCH38_WINDOW.0 + GRCH37_SHIFT, GRCH38_WINDOW.1 + GRCH37_SHIFT),
+            let (s, e, build) = match *len {
+                GRCH38_CHR6 => (GRCH38_WINDOW.0, GRCH38_WINDOW.1, "GRCh38"),
+                GRCH37_CHR6 => (GRCH38_WINDOW.0 + GRCH37_SHIFT, GRCH38_WINDOW.1 + GRCH37_SHIFT, "GRCh37"),
                 _ => crate::errors::fail("LW-E019", &format!("chromosome {n} has length {len}, neither GRCh38 ({GRCH38_CHR6}) nor GRCh37 ({GRCH37_CHR6})")),
             };
+            crate::runlog::decision(
+                "reads",
+                "reference",
+                &format!("{build}, window {n}:{s}-{e}"),
+                &format!("length of {n} in the header is {len}"),
+                serde_json::json!({"chromosome": n, "length": len, "build": build, "start": s, "end": e}),
+            );
             out.push(format!("{n}:{s}-{e}"));
         }
     }

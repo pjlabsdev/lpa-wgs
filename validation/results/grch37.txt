@@ -1,0 +1,6 @@
+# grch37: 3 samples listed, 3 with both haplotypes in the truth
+lpa-wgs KIV-2	n 3	MAE 0.89	median error +0.90	within 1 2	within 2 3	max 1.2	CI95 covers 3/3
+genotype	rs10455872	lpa-wgs	right	2
+genotype	rs10455872	lpa-wgs	uncertain	1
+genotype	rs3798220	lpa-wgs	right	3
+genotype	rs41272114	lpa-wgs	right	3

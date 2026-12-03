@@ -52,3 +52,6 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
 - Fixed: a CRAM whose reads are all placed on a chromosome (no unplaced container in the
   .crai) stopped with LW-E014 at its end. CRAM and BAM of the same reads now give the same
   result (3 HPRC samples and the test file `tests/data/no_unplaced.cram`, byte-identical TSV).
+- GRCh37 input checked on three 1000 Genomes low-coverage BAMs (`validation/results/grch37.txt`):
+  KIV-2 mean error 0.89 copies, interval covers 3 of 3, no wrong genotype. The recognised
+  reference (GRCh38 or GRCh37, from the chr6 length) is now a decision in the run log.

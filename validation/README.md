@@ -70,3 +70,11 @@ as in Genome 3.x). KILDA calls a carrier when one alternative 31-mer is seen.
 10x and 5x; the same pairs in R1 and R2) and runs lpa-wgs and KILDA on them. Results:
 `results/depth/{15x,10x,5x}_{dev,check}.txt`. At 5x the single-copy 31-mer depth of the 223
 samples is 3.96 to about 5; the report part counts a run below 4 as outside the validated range.
+
+## GRCh37
+
+`scripts/grch37.sh` cuts the LPA window (6:160 871 032-161 121 032) from three 1000 Genomes
+phase 3 low-coverage BAMs on GRCh37 (4-7x, 100-bp reads, mapped reads only) and runs lpa-wgs.
+lpa-wgs recognises GRCh37 by the length of chromosome 6 and logs it as a decision. Result
+`results/grch37.txt`: KIV-2 error 0.9 copies on average (29.2/28, 20.6/20, 25.9/25), interval
+covers 3 of 3, genotypes 8 right, 1 uncertain, none wrong.
