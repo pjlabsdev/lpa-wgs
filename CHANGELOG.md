@@ -35,6 +35,9 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   again from a result; `LPA_WGS_LANG` sets the first language. PREFIX.tsv unchanged (3 samples).
 - The effect note of rs41272114 in PREFIX.json cites Kyriakou et al. 2014 (the study of this splice
   variant) instead of Di Maio et al. 2020.
+- Start files `start/lpa-wgs-start.command` (macOS, Linux) and `.bat`/`.ps1` (Windows): ask only for
+  the input, show the progress from the run log, write to Downloads/lpa-wgs-<sample> and open the
+  result page; update check at start (`LPA_WGS_NO_UPDATE=1` skips it).
 - Fixed: a CRAM whose reads are all placed on a chromosome (no unplaced container in the
   .crai) stopped with LW-E014 at its end. CRAM and BAM of the same reads now give the same
   result (3 HPRC samples and the test file `tests/data/no_unplaced.cram`, byte-identical TSV).
