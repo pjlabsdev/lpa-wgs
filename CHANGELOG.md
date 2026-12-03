@@ -6,6 +6,10 @@ First version. Measured against haplotype-resolved assemblies (HPRC release 2) o
 the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
 `lpa-wgs-validate` (`validation/results`).
 
+- Unseen set, measured once with the frozen version (tag `unseen-frozen-1`): 57 HGSVC3 samples,
+  KIV-2 mean absolute error 0.75 copies (KILDA 3.75, Genome 3.x window 35.38), interval covers
+  56 of 57, genotypes 170 right and 0 wrong (`validation/results/unseen.txt`).
+
 - KIV-2 copy number from 31-mers: 2 x mean count of the 2737 KIV-2 31-mers (six copies in GRCh38)
   / mean count of the single-copy LPA 31-mers. Check set (145 samples): mean absolute error 0.75
   copies, median error -0.05, 104 of 145 within 1 copy; KILDA 3.44 (5 within 1 copy, median

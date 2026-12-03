@@ -64,6 +64,15 @@ as in Genome 3.x). KILDA calls a carrier when one alternative 31-mer is seen.
 - `results/dev/`, `results/check/`: lpa-wgs output per sample; `results/kilda/`, `results/g3/`:
   baseline output per sample.
 
+## Unseen
+
+Measured once with the version tagged `unseen-frozen-1` (commit 51ff2ca); nothing was changed
+after it (`results/unseen/`, `results/unseen.txt`, `results/unseen_points.tsv`):
+`lpa-wgs-validate --truth truth/hgsvc3_unseen.tsv --samples samples/unseen.txt --lpa results/unseen
+--kilda results/kilda --g3 results/g3 --name unseen --points results/unseen_points.tsv`.
+57 HGSVC3 samples: lpa-wgs mean absolute error 0.75 copies (KILDA 3.75, window 35.38), 42 within
+one copy, interval covers 56 of 57, genotypes 170 right, none wrong. These samples are now used.
+
 ## Depth
 
 `scripts/depth.sh` keeps a fixed pseudo-random half, third and sixth of the read pairs (about 15x,
