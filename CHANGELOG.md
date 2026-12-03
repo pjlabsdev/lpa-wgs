@@ -38,6 +38,8 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
 - Start files `start/lpa-wgs-start.command` (macOS, Linux) and `.bat`/`.ps1` (Windows): ask only for
   the input, show the progress from the run log, write to Downloads/lpa-wgs-<sample> and open the
   result page; update check at start (`LPA_WGS_NO_UPDATE=1` skips it).
+- Function figure `docs/ablauf.html`: the schema as data (boxes, arrows from box to box); `tests/ablauf.rs`
+  checks arrows, box texts, names against the code and every number against `validation/results`.
 - Fixed: a CRAM whose reads are all placed on a chromosome (no unplaced container in the
   .crai) stopped with LW-E014 at its end. CRAM and BAM of the same reads now give the same
   result (3 HPRC samples and the test file `tests/data/no_unplaced.cram`, byte-identical TSV).

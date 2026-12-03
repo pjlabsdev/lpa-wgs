@@ -62,6 +62,7 @@ Download the package of your system from the releases page and start `lpa-wgs-st
 
 ## Documentation
 
+- [How it works, step by step](docs/ablauf.html) (German; open the file in a browser)
 - [Manual](docs/manual/README.md): commands, method, files, switches, run log, error codes, MCP server
 - [Validation](validation/README.md) and [changes](CHANGELOG.md)
 
