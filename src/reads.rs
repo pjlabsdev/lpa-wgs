@@ -11,6 +11,8 @@ pub struct Counts {
     pub norm: Vec<u32>,
     /// per SNP: counts of the reference and the alternative 31-mers
     pub snp: Vec<(Vec<u32>, Vec<u32>)>,
+    /// counts of the KIV-2 allele markers
+    pub markers: Vec<u32>,
 }
 
 type Fail = (&'static str, String);
@@ -21,10 +23,14 @@ enum Slot {
     Norm(u32),
     SnpRef(u16, u16),
     SnpAlt(u16, u16),
+    None,
 }
 
+const NO_MARKER: u32 = u32::MAX;
+
 pub struct Collector {
-    at: AHashMap<u64, Slot>,
+    /// panel slot and allele-marker index (NO_MARKER if none) of each 31-mer
+    at: AHashMap<u64, (Slot, u32)>,
     c: Counts,
 }
 
@@ -32,32 +38,41 @@ impl Collector {
     pub fn new(db: &Db) -> Collector {
         let mut at = AHashMap::new();
         for (i, &k) in db.kiv2.iter().enumerate() {
-            at.insert(k, Slot::Kiv2(i as u32));
+            at.insert(k, (Slot::Kiv2(i as u32), NO_MARKER));
         }
         for (i, &k) in db.norm.iter().enumerate() {
-            at.insert(k, Slot::Norm(i as u32));
+            at.insert(k, (Slot::Norm(i as u32), NO_MARKER));
         }
         for (s, (r, a)) in db.snp_kmers.iter().enumerate() {
             for (j, &k) in r.iter().enumerate() {
-                at.insert(k, Slot::SnpRef(s as u16, j as u16));
+                at.insert(k, (Slot::SnpRef(s as u16, j as u16), NO_MARKER));
             }
             for (j, &k) in a.iter().enumerate() {
-                at.insert(k, Slot::SnpAlt(s as u16, j as u16));
+                at.insert(k, (Slot::SnpAlt(s as u16, j as u16), NO_MARKER));
             }
         }
+        for (i, &k) in db.markers.iter().enumerate() {
+            at.entry(k).or_insert((Slot::None, NO_MARKER)).1 = i as u32;
+        }
         let snp = db.snp_kmers.iter().map(|(r, a)| (vec![0; r.len()], vec![0; a.len()])).collect();
-        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp } }
+        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, markers: vec![0; db.markers.len()] } }
     }
 
     fn read(&mut self, s: &[u8]) {
         let c = &mut self.c;
         let at = &self.at;
-        kmers(s, |_, k| match at.get(&k) {
-            Some(Slot::Kiv2(i)) => c.kiv2[*i as usize] += 1,
-            Some(Slot::Norm(i)) => c.norm[*i as usize] += 1,
-            Some(Slot::SnpRef(s, j)) => c.snp[*s as usize].0[*j as usize] += 1,
-            Some(Slot::SnpAlt(s, j)) => c.snp[*s as usize].1[*j as usize] += 1,
-            None => {}
+        kmers(s, |_, k| {
+            let Some(&(slot, m)) = at.get(&k) else { return };
+            match slot {
+                Slot::Kiv2(i) => c.kiv2[i as usize] += 1,
+                Slot::Norm(i) => c.norm[i as usize] += 1,
+                Slot::SnpRef(s, j) => c.snp[s as usize].0[j as usize] += 1,
+                Slot::SnpAlt(s, j) => c.snp[s as usize].1[j as usize] += 1,
+                Slot::None => {}
+            }
+            if m != NO_MARKER {
+                c.markers[m as usize] += 1;
+            }
         });
     }
 

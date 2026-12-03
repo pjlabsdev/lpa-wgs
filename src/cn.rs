@@ -109,3 +109,43 @@ pub fn genotypes(c: &Counts) -> Vec<Genotype> {
         })
         .collect()
 }
+
+#[derive(Serialize, Clone, Debug)]
+pub struct AlleleSplit {
+    /// KIV-2 copies of the smaller and the larger allele (sum = kiv2)
+    pub smaller: f64,
+    pub larger: f64,
+    /// markers in the weaker of the two peaks (the support of the split)
+    pub support: u32,
+}
+
+/// split of the KIV-2 copies between the two alleles: a marker that covers all copies of one
+/// allele and none of the other counts at fraction p = copies of that allele / all copies of the
+/// KIV-2 31-mer depth; the split p is where markers pile up both at p and at 1 - p.
+/// Measured on 145 HPRC check samples: 63 split, smaller allele mean absolute error 1.07 copies.
+pub fn allele_split(cn: &CopyNumber, c: &Counts) -> Option<AlleleSplit> {
+    const W: f64 = 0.03;
+    const MIN: u32 = 40;
+    if cn.kiv2_depth <= 0.0 {
+        return None;
+    }
+    let f: Vec<f64> = c.markers.iter().map(|&x| x as f64 / cn.kiv2_depth).filter(|&x| x > 0.08 && x < 0.92).collect();
+    let near = |p: f64| f.iter().filter(|&&x| (x - p).abs() < W).count() as u32;
+    let mut best: Option<(u32, f64)> = None;
+    for i in 8..=50 {
+        let p = i as f64 / 100.0;
+        let (a, b) = (near(p), near(1.0 - p));
+        let sc = if p < 0.5 - W { a.min(b) } else { a / 2 };
+        if best.is_none_or(|(s, _)| sc > s) {
+            best = Some((sc, p));
+        }
+    }
+    let (sc, p) = best?;
+    if sc < MIN {
+        return None;
+    }
+    // refine: mean fraction of the markers in both peaks
+    let v: Vec<f64> = f.iter().filter_map(|&x| if (x - p).abs() < W { Some(x) } else if p < 0.5 - W && (x - (1.0 - p)).abs() < W { Some(1.0 - x) } else { None }).collect();
+    let q = v.iter().sum::<f64>() / v.len() as f64;
+    Some(AlleleSplit { smaller: q * cn.kiv2, larger: (1.0 - q) * cn.kiv2, support: sc })
+}

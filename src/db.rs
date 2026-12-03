@@ -44,6 +44,18 @@ pub struct Db {
     pub norm_pos: Vec<usize>,
     /// per SNP: reference 31-mers, alternative 31-mers
     pub snp_kmers: Vec<(Vec<u64>, Vec<u64>)>,
+    /// KIV-2 allele markers: 31-mers that cover nearly all KIV-2 copies of some haplotypes and
+    /// are missing in others (from the development assemblies), for the split between the alleles
+    pub markers: Vec<u64>,
+}
+
+fn allele_markers() -> Vec<u64> {
+    let txt = include_str!("../data/kiv2_allele_markers.txt");
+    let mut v = vec![];
+    for l in txt.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+        kmers(l.trim().as_bytes(), |_, k| v.push(k));
+    }
+    v
 }
 
 #[inline]
@@ -145,7 +157,7 @@ impl Db {
             let keep: Vec<usize> = (0..r.len()).filter(|&j| at.get(&r[j]).map_or(0, |v| v.len()) == 1 && !at.contains_key(&a[j]) && !outside.contains(&r[j])).collect();
             snp_kmers.push((keep.iter().map(|&j| r[j]).collect(), keep.iter().map(|&j| a[j]).collect()));
         }
-        Db { window, kiv2, norm, norm_pos, snp_kmers }
+        Db { window, kiv2, norm, norm_pos, snp_kmers, markers: allele_markers() }
     }
 }
 
@@ -159,6 +171,7 @@ mod tests {
         assert_eq!(db.window.len(), 250_001);
         // the counts the prototype was measured with
         assert_eq!(db.kiv2.len(), 2737);
+        assert_eq!(db.markers.len(), 580);
         assert!(db.norm.len() > 75_000);
         for (r, a) in &db.snp_kmers {
             assert!(r.len() >= 10 && r.len() == a.len(), "{} 31-mers", r.len());
