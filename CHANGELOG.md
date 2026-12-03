@@ -55,3 +55,8 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
 - GRCh37 input checked on three 1000 Genomes low-coverage BAMs (`validation/results/grch37.txt`):
   KIV-2 mean error 0.89 copies, interval covers 3 of 3, no wrong genotype. The recognised
   reference (GRCh38 or GRCh37, from the chr6 length) is now a decision in the run log.
+- FASTQ input in several threads: each file is read in a thread of its own and `threads` counting
+  threads (4th argument for two FASTQ, default 4; one FASTQ uses 4) count the 31-mers; before,
+  FASTQ ran in one thread. Result byte-identical for every thread number (223 samples, TSV
+  identical to `validation/results`; test `reads::same_counts_for_every_thread_number`). Cloud,
+  0.7 GB gzip FASTQ pair: 22.1 s -> 11.3 s.

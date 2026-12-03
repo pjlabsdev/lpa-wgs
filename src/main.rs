@@ -4,8 +4,8 @@ use serde_json::json;
 fn usage() -> ! {
     eprintln!(
         "lpa-wgs {}
-  lpa-wgs R1.fq.gz R2.fq.gz OUTPREFIX
-  lpa-wgs READS.fq.gz|- OUTPREFIX   (one FASTQ: single-end, interleaved or standard input)
+  lpa-wgs R1.fq.gz R2.fq.gz OUTPREFIX [threads]
+  lpa-wgs READS.fq.gz|- OUTPREFIX   (one FASTQ: single-end, interleaved or standard input; 4 threads)
   lpa-wgs INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM)]
 options: --trace rs10455872,kiv2,alleles   (details of these subjects in the run log)
   lpa-wgs html PREFIX.json     (result page PREFIX.html again)
@@ -76,7 +76,13 @@ fn main() {
             need(p, if aligned && i == 1 { "reference FASTA" } else { "input file" });
         }
     }
-    let threads: usize = if aligned { args.get(2).and_then(|t| t.parse().ok()).unwrap_or(4) } else { 1 };
+    // counting threads (BAM/CRAM: decoding threads); the result is the same for every number
+    let threads: usize = match (aligned, args.len()) {
+        (true, _) => args.get(2).and_then(|t| t.parse().ok()).unwrap_or(4),
+        (false, 2) => 4,
+        (false, _) => args.get(3).and_then(|t| t.parse().ok()).unwrap_or(4),
+    }
+    .max(1);
     let tp = runlog::secs();
     let db = db::Db::load();
     let panel_s = runlog::secs() - tp;
@@ -99,10 +105,10 @@ fn main() {
         runlog::note("reads", &format!("{recs} records, {pairs} pairs, {single} mates without partner (not counted)"));
         (col.finish(), p.clone())
     } else if args.len() == 2 {
-        let c = reads::read_single(&db, &args[0]).unwrap_or_else(|(code, e)| errors::fail(code, &e));
+        let c = reads::read_single(&db, &args[0], threads).unwrap_or_else(|(code, e)| errors::fail(code, &e));
         (c, args[0].clone())
     } else {
-        let c = reads::read_fastq(&db, &args[0], &args[1]).unwrap_or_else(|(code, e)| errors::fail(code, &e));
+        let c = reads::read_fastq(&db, &args[0], &args[1], threads).unwrap_or_else(|(code, e)| errors::fail(code, &e));
         (c, format!("{} {}", args[0], args[1]))
     };
     let h = counts.hits;

@@ -1,7 +1,7 @@
 # Running lpa-wgs
 
 ```
-lpa-wgs R1.fq.gz R2.fq.gz OUTPREFIX
+lpa-wgs R1.fq.gz R2.fq.gz OUTPREFIX [threads]
 lpa-wgs READS.fq.gz OUTPREFIX          one FASTQ: single-end, interleaved, or - for standard input
 lpa-wgs INPUT.bam OUTPREFIX [threads]
 lpa-wgs INPUT.cram OUTPREFIX [threads] REF.fa
@@ -11,7 +11,9 @@ lpa-wgs --version
 - FASTQ may be plain or gzip. Two files must hold the same pairs in the same order.
 - BAM and CRAM need their index. Only the LPA window of chromosome 6 (GRCh38 or GRCh37, told by
   the chromosome length) and the unmapped reads are read, through the index.
-- `threads` (default 4) sets the BAM/CRAM decompression threads; the result does not depend on it.
+- `threads` (default 4) sets the BAM/CRAM decompression threads, or for FASTQ the threads that
+  count the 31-mers (each FASTQ file is also read in a thread of its own; one FASTQ always uses 4).
+  The result does not depend on it.
 - `--trace SUBJECTS` (comma separated: `rs10455872`, `rs3798220`, `rs41272114`, `kiv2`, `alleles`)
   writes the details of these subjects to the run log ([log](log.md)).
 

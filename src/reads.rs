@@ -82,8 +82,9 @@ enum Slot {
 const NO_MARKER: u32 = u32::MAX;
 
 pub struct Collector {
-    /// panel slot and allele-marker index (NO_MARKER if none) of each 31-mer
-    at: AHashMap<u64, (Slot, u32)>,
+    /// panel slot and allele-marker index (NO_MARKER if none) of each 31-mer, shared by the
+    /// collectors of the worker threads
+    at: std::sync::Arc<AHashMap<u64, (Slot, u32)>>,
     c: Counts,
 }
 
@@ -109,7 +110,7 @@ impl Collector {
         }
         assert!(db.snp_kmers.len() <= 8, "at most 8 SNPs (per-read evidence array)");
         let snp = db.snp_kmers.iter().map(|(r, a)| (vec![0; r.len()], vec![0; a.len()])).collect();
-        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, snp_reads: vec![(0, 0); db.snp_kmers.len()], markers: vec![0; db.markers.len()], reads: 0, kmers: 0, hits: Hits::default() } }
+        Collector { at: std::sync::Arc::new(at), c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, snp_reads: vec![(0, 0); db.snp_kmers.len()], markers: vec![0; db.markers.len()], reads: 0, kmers: 0, hits: Hits::default() } }
     }
 
     fn read(&mut self, s: &[u8]) {
@@ -168,6 +169,144 @@ impl Collector {
     pub fn finish(self) -> Counts {
         self.c
     }
+
+    /// a collector with the same panel and zero counts (for a worker thread)
+    fn fork(&self) -> Collector {
+        let c = &self.c;
+        let z = |v: &Vec<u32>| vec![0; v.len()];
+        Collector {
+            at: self.at.clone(),
+            c: Counts { pairs: 0, kiv2: z(&c.kiv2), norm: z(&c.norm), snp: c.snp.iter().map(|(r, a)| (z(r), z(a))).collect(), snp_reads: vec![(0, 0); c.snp_reads.len()], markers: z(&c.markers), reads: 0, kmers: 0, hits: Hits::default() },
+        }
+    }
+
+    /// add the counts of a worker; counts are sums over reads, so the order does not matter and
+    /// the result is the same for every number of threads
+    fn merge(&mut self, o: Counts) {
+        let c = &mut self.c;
+        let add = |a: &mut Vec<u32>, b: &[u32]| a.iter_mut().zip(b).for_each(|(x, y)| *x += y);
+        c.pairs += o.pairs;
+        c.reads += o.reads;
+        c.kmers += o.kmers;
+        add(&mut c.kiv2, &o.kiv2);
+        add(&mut c.norm, &o.norm);
+        add(&mut c.markers, &o.markers);
+        for (a, b) in c.snp.iter_mut().zip(&o.snp) {
+            add(&mut a.0, &b.0);
+            add(&mut a.1, &b.1);
+        }
+        for (a, b) in c.snp_reads.iter_mut().zip(&o.snp_reads) {
+            a.0 += b.0;
+            a.1 += b.1;
+        }
+        let (h, g) = (&mut c.hits, o.hits);
+        h.kiv2 += g.kiv2;
+        h.norm += g.norm;
+        h.snp_ref += g.snp_ref;
+        h.snp_alt += g.snp_alt;
+        h.marker += g.marker;
+    }
+}
+
+/// records per batch handed from the readers to the counting threads
+const BATCH: usize = 4096;
+
+/// one batch of records of one file: read names (pair mode) and sequences, packed
+#[derive(Default)]
+struct Batch {
+    names: Vec<String>,
+    seq: Vec<u8>,
+    ends: Vec<usize>,
+}
+
+/// reads a FASTQ file in a thread of its own and sends batches; an error ends the stream
+fn reader(path: String, names: bool) -> std::sync::mpsc::Receiver<Result<Batch, Fail>> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(8);
+    std::thread::spawn(move || {
+        let mut r = match open(&path) {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = tx.send(Err(e));
+                return;
+            }
+        };
+        let mut x: [String; 4] = Default::default();
+        loop {
+            let mut b = Batch::default();
+            while b.ends.len() < BATCH {
+                match next_rec(&mut *r, &mut x) {
+                    Ok(true) => {
+                        if names {
+                            b.names.push(qname(&x[0]));
+                        }
+                        b.seq.extend_from_slice(x[1].as_bytes());
+                        b.ends.push(b.seq.len());
+                    }
+                    Ok(false) => break,
+                    Err((c, e)) => {
+                        let _ = tx.send(Err((c, format!("{path}: {e}"))));
+                        return;
+                    }
+                }
+            }
+            let last = b.ends.len() < BATCH;
+            if !b.ends.is_empty() && tx.send(Ok(b)).is_err() {
+                return;
+            }
+            if last {
+                return;
+            }
+        }
+    });
+    rx
+}
+
+/// counting threads: each takes batches (one or two files' worth of reads) and counts them in a
+/// collector of its own; the counts are merged at the end
+struct Pool {
+    tx: Option<std::sync::mpsc::SyncSender<Vec<Batch>>>,
+    handles: Vec<std::thread::JoinHandle<Counts>>,
+}
+
+impl Pool {
+    fn new(col: &Collector, threads: usize) -> Pool {
+        let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<Batch>>(2 * threads);
+        let rx = std::sync::Arc::new(std::sync::Mutex::new(rx));
+        let handles = (0..threads.max(1))
+            .map(|_| {
+                let mut w = col.fork();
+                let rx = rx.clone();
+                std::thread::spawn(move || {
+                    loop {
+                        let job = rx.lock().unwrap().recv();
+                        let Ok(bs) = job else { break };
+                        let n = bs[0].ends.len();
+                        for b in &bs {
+                            let mut s = 0;
+                            for &e in &b.ends {
+                                w.read(&b.seq[s..e]);
+                                s = e;
+                            }
+                        }
+                        if bs.len() == 2 {
+                            w.c.pairs += n as u64;
+                        }
+                    }
+                    w.c
+                })
+            })
+            .collect();
+        Pool { tx: Some(tx), handles }
+    }
+    fn send(&self, b: Vec<Batch>) {
+        self.tx.as_ref().unwrap().send(b).expect("counting thread");
+    }
+    fn finish(mut self, col: &mut Collector) {
+        self.tx = None;
+        for h in self.handles.drain(..) {
+            col.merge(h.join().expect("counting thread"));
+        }
+    }
 }
 
 fn open(path: &str) -> Result<Box<dyn BufRead>, Fail> {
@@ -212,47 +351,119 @@ fn qname(h: &str) -> String {
     n.strip_suffix("/1").or_else(|| n.strip_suffix("/2")).unwrap_or(n).to_string()
 }
 
-/// all pairs of two FASTQ files
-pub fn read_fastq(db: &Db, r1: &str, r2: &str) -> Result<Counts, Fail> {
+/// all pairs of two FASTQ files: one reader thread per file, `threads` counting threads
+pub fn read_fastq(db: &Db, r1: &str, r2: &str, threads: usize) -> Result<Counts, Fail> {
     let mut col = Collector::new(db);
     let prog = Progress::new(&[r1, r2]);
-    let mut a = open(r1)?;
-    let mut b = open(r2)?;
-    let (mut x, mut y): ([String; 4], [String; 4]) = Default::default();
-    loop {
-        let ha = next_rec(&mut *a, &mut x).map_err(|(c, e)| (c, format!("{r1}: {e}")))?;
-        let hb = next_rec(&mut *b, &mut y).map_err(|(c, e)| (c, format!("{r2}: {e}")))?;
-        if !ha || !hb {
-            if ha != hb {
-                return Err(("LW-E016", format!("{r1} and {r2} have a different number of reads")));
+    let (a, b) = (reader(r1.to_string(), true), reader(r2.to_string(), true));
+    let pool = Pool::new(&col, threads);
+    let mut pairs: u64 = 0;
+    let res = (|| {
+        loop {
+            let (x, y) = (a.recv().ok().transpose()?, b.recv().ok().transpose()?);
+            let (x, y) = match (x, y) {
+                (None, None) => return Ok(()),
+                (Some(x), Some(y)) if x.ends.len() == y.ends.len() => (x, y),
+                _ => return Err(("LW-E016", format!("{r1} and {r2} have a different number of reads"))),
+            };
+            for (i, (n1, n2)) in x.names.iter().zip(&y.names).enumerate() {
+                if n1 != n2 {
+                    return Err(("LW-E016", format!("{r1} and {r2} are not in the same order: read {} is {n1} in R1 and {n2} in R2", pairs + i as u64 + 1)));
+                }
             }
-            break;
+            let n = x.ends.len() as u64;
+            pool.send(vec![x, y]);
+            for p in pairs + 1..=pairs + n {
+                prog.tick(p);
+            }
+            pairs += n;
         }
-        let (n1, n2) = (qname(&x[0]), qname(&y[0]));
-        if n1 != n2 {
-            return Err(("LW-E016", format!("{r1} and {r2} are not in the same order: read {} is {n1} in R1 and {n2} in R2", col.c.pairs + 1)));
-        }
-        col.add(&n1, x[1].as_bytes(), x[3].as_bytes(), y[1].as_bytes(), y[3].as_bytes());
-        prog.tick(col.c.pairs);
-    }
-    Ok(col.finish())
+    })();
+    pool.finish(&mut col);
+    res.map(|_| col.finish())
 }
 
 /// every read of one FASTQ file (single-end, interleaved, or "-" for standard input): the 31-mer
 /// counts do not need the pairing, so this gives the same counts as the two files of a pair
-pub fn read_single(db: &Db, path: &str) -> Result<Counts, Fail> {
+pub fn read_single(db: &Db, path: &str, threads: usize) -> Result<Counts, Fail> {
     let mut col = Collector::new(db);
     let prog = Progress::new(&[path]);
-    let mut a = open(path)?;
-    let mut x: [String; 4] = Default::default();
+    let a = reader(path.to_string(), false);
+    let pool = Pool::new(&col, threads);
     let mut n: u64 = 0;
-    while next_rec(&mut *a, &mut x).map_err(|(c, e)| (c, format!("{path}: {e}")))? {
-        col.read(x[1].as_bytes());
-        n += 1;
-        if n % 2 == 0 {
-            prog.tick(n / 2);
+    let res = (|| {
+        while let Some(x) = a.recv().ok().transpose()? {
+            let k = x.ends.len() as u64;
+            pool.send(vec![x]);
+            for r in n + 1..=n + k {
+                if r % 2 == 0 {
+                    prog.tick(r / 2);
+                }
+            }
+            n += k;
         }
-    }
+        Ok(())
+    })();
+    pool.finish(&mut col);
     col.c.pairs = n / 2;
-    Ok(col.finish())
+    res.map(|_| col.finish())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rc(s: &[u8]) -> Vec<u8> {
+        s.iter().rev().map(|&b| match b { b'A' => b'T', b'C' => b'G', b'G' => b'C', b'T' => b'A', x => x }).collect()
+    }
+
+    /// pairs tiling the built-in window (public domain), written as R1/R2 and as one interleaved
+    /// file; more than two batches, so that the split between threads is exercised
+    fn files(dir: &std::path::Path) -> (String, String, String) {
+        let w = Db::load().window;
+        let (mut a, mut b, mut il) = (String::new(), String::new(), String::new());
+        let mut i = 0;
+        let mut n = 0;
+        while i + 400 <= w.len() {
+            let f = &w[i..i + 400];
+            let (s1, s2) = (String::from_utf8(f[..150].to_vec()).unwrap(), String::from_utf8(rc(&f[250..])).unwrap());
+            let q = "I".repeat(150);
+            a += &format!("@r{n}/1\n{s1}\n+\n{q}\n");
+            b += &format!("@r{n}/2\n{s2}\n+\n{q}\n");
+            il += &format!("@r{n}/1\n{s1}\n+\n{q}\n@r{n}/2\n{s2}\n+\n{q}\n");
+            i += 23;
+            n += 1;
+        }
+        assert!(n > 2 * BATCH);
+        let p = |x: &str, t: &str| {
+            let p = dir.join(x);
+            std::fs::write(&p, t).unwrap();
+            p.to_string_lossy().into_owned()
+        };
+        (p("r1.fq", &a), p("r2.fq", &b), p("il.fq", &il))
+    }
+
+    fn key(c: &Counts) -> String {
+        format!("{} {} {} {:?} {:?} {:?} {:?} {:?} {:?}", c.pairs, c.reads, c.kmers, c.kiv2, c.norm, c.snp, c.snp_reads, c.markers, c.hits)
+    }
+
+    #[test]
+    fn same_counts_for_every_thread_number() {
+        let dir = std::env::temp_dir().join(format!("lpa-wgs-threads-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (r1, r2, il) = files(&dir);
+        let db = Db::load();
+        let one = key(&read_fastq(&db, &r1, &r2, 1).unwrap());
+        for t in [2, 3, 8] {
+            assert_eq!(key(&read_fastq(&db, &r1, &r2, t).unwrap()), one, "{t} threads");
+        }
+        assert_eq!(key(&read_single(&db, &il, 3).unwrap()), one, "interleaved");
+        // a missing mate is still an error
+        let short = dir.join("short.fq");
+        let t = std::fs::read_to_string(&r2).unwrap();
+        std::fs::write(&short, t.lines().take(t.lines().count() - 4).collect::<Vec<_>>().join("\n") + "\n").unwrap();
+        let Err(e) = read_fastq(&db, &r1, &short.to_string_lossy(), 4) else { panic!("no error for a missing mate") };
+        assert!(e.1.contains("different number of reads"), "{}", e.1);
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }

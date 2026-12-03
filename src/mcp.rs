@@ -43,7 +43,7 @@ fn tools() -> Value {
     json!([
         {"name": "run_start", "title": "Start an LPA run",
          "description": "Start lpa-wgs on this computer. inputs = [R1.fq.gz, R2.fq.gz], [reads.fq.gz] or [file.bam|file.cram] (CRAM: add the reference FASTA as reference). Results and the run log are written to PREFIX.*. Returns a run_id.",
-         "inputSchema": s(json!({"inputs": {"type": "array", "items": {"type": "string"}}, "prefix": {"type": "string", "description": "output prefix, e.g. /data/out/SAMPLE"}, "threads": {"type": "integer", "description": "BAM/CRAM decompression threads"}, "reference": {"type": "string"}, "trace": {"type": "string", "description": "subjects to follow in detail: rs10455872, rs3798220, rs41272114, kiv2, alleles"}}), &["inputs", "prefix"]),
+         "inputSchema": s(json!({"inputs": {"type": "array", "items": {"type": "string"}}, "prefix": {"type": "string", "description": "output prefix, e.g. /data/out/SAMPLE"}, "threads": {"type": "integer", "description": "BAM/CRAM decompression threads, or counting threads for two FASTQ files"}, "reference": {"type": "string"}, "trace": {"type": "string", "description": "subjects to follow in detail: rs10455872, rs3798220, rs41272114, kiv2, alleles"}}), &["inputs", "prefix"]),
          "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": false}},
         {"name": "run_status", "title": "Status and progress of a run",
          "description": "State (running, finished, failed, interrupted, cancelled), last step, progress with estimated time left, and the error with its code if the run failed. Give run_id, or prefix for any run with a log.",
@@ -124,7 +124,10 @@ impl Server {
                         }
                     }
                     1 => args.extend([inputs[0].clone(), prefix.into()]),
-                    2 => args.extend([inputs[0].clone(), inputs[1].clone(), prefix.into()]),
+                    2 => {
+                        let threads = a.get("threads").and_then(|v| v.as_u64()).unwrap_or(4).to_string();
+                        args.extend([inputs[0].clone(), inputs[1].clone(), prefix.into(), threads]);
+                    }
                     _ => return Err("give two FASTQ files, one FASTQ, or one BAM/CRAM".into()),
                 }
                 if let Some(t) = str_arg(a, "trace") {
