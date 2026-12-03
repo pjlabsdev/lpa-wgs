@@ -82,14 +82,39 @@ pub fn window() -> Vec<u8> {
     txt.lines().filter(|l| !l.starts_with('>')).flat_map(|l| l.trim().bytes()).map(|b| b.to_ascii_uppercase()).collect()
 }
 
+/// 31-mers of the window that also occur elsewhere in GRCh38 (full analysis set with ALT, decoy
+/// and HLA contigs): 35 931 window positions, among them 12 191 of the single-copy and 4 of the
+/// KIV-2 31-mers (mostly Alu and L1 in the introns). With whole-genome FASTQ their reads come
+/// from everywhere, so they are left out. LPA_GENOME_FILTER=0 keeps them (behaviour of 0.1).
+fn outside_kmers(window: &[u8]) -> ahash::AHashSet<u64> {
+    let mut out = ahash::AHashSet::new();
+    if std::env::var("LPA_GENOME_FILTER").as_deref() == Ok("0") {
+        return out;
+    }
+    let gz: &[u8] = include_bytes!("../data/grch38_outside_offsets.txt.gz");
+    let mut txt = String::new();
+    flate2::read::GzDecoder::new(gz).read_to_string(&mut txt).expect("built-in offsets");
+    let offs: ahash::AHashSet<usize> = txt.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.trim().parse().ok()).collect();
+    kmers(window, |i, k| {
+        if offs.contains(&i) {
+            out.insert(k);
+        }
+    });
+    out
+}
+
 impl Db {
     pub fn load() -> Db {
         let window = window();
         let mut at: HashMap<u64, Vec<usize>> = HashMap::new();
         kmers(&window, |i, k| at.entry(k).or_default().push(i));
+        let outside = outside_kmers(&window);
         let mut kiv2 = vec![];
         let mut norm = vec![];
         for (&k, v) in &at {
+            if outside.contains(&k) {
+                continue;
+            }
             if v.len() == REF_KIV2 && v.windows(2).all(|w| (5000..6000).contains(&(w[1] - w[0]))) {
                 kiv2.push(k);
             }
@@ -117,7 +142,7 @@ impl Db {
             kmers(&alt, |_, k| a.push(k));
             // keep positions where the reference 31-mer is unique in the window and the
             // alternative 31-mer does not occur in it
-            let keep: Vec<usize> = (0..r.len()).filter(|&j| at.get(&r[j]).map_or(0, |v| v.len()) == 1 && !at.contains_key(&a[j])).collect();
+            let keep: Vec<usize> = (0..r.len()).filter(|&j| at.get(&r[j]).map_or(0, |v| v.len()) == 1 && !at.contains_key(&a[j]) && !outside.contains(&r[j])).collect();
             snp_kmers.push((keep.iter().map(|&j| r[j]).collect(), keep.iter().map(|&j| a[j]).collect()));
         }
         Db { window, kiv2, norm, norm_pos, snp_kmers }
@@ -133,10 +158,10 @@ mod tests {
         let db = Db::load();
         assert_eq!(db.window.len(), 250_001);
         // the counts the prototype was measured with
-        assert_eq!(db.kiv2.len(), 2741);
-        assert!(db.norm.len() > 90_000);
+        assert_eq!(db.kiv2.len(), 2737);
+        assert!(db.norm.len() > 75_000);
         for (r, a) in &db.snp_kmers {
-            assert!(r.len() >= 25 && r.len() == a.len());
+            assert!(r.len() >= 10 && r.len() == a.len(), "{} 31-mers", r.len());
         }
     }
 
