@@ -1,0 +1,70 @@
+# lpa-wgs
+
+LPA from whole-genome sequencing reads: the number of KIV-2 repeats of both chromosomes together
+with a 95 % interval, the copies of each allele where the reads tell them apart, and the genotypes
+of the Lp(a) variants rs10455872, rs3798220 and rs41272114. A single Rust program, no external tool
+at run time, no reference data to download (the LPA panel is built into the program). It replaces
+KILDA and the window ratio of Genome 3.x. Research use only; it does not measure the Lp(a) level in
+the blood.
+
+- **Input:** paired FASTQ, one FASTQ (single-end, interleaved or standard input), or an indexed
+  BAM/CRAM on GRCh38 or GRCh37 (only the LPA window of chromosome 6 and the unmapped reads are
+  read). All give the same result.
+- **KIV-2 copies:** mean depth of the 2741 31-mers that occur exactly six times in the KIV-2 block of
+  GRCh38, relative to the single-copy part of LPA, with an interval from the depth spread between
+  10 kb blocks.
+- **Alleles:** 580 31-mers that only part of the KIV-2 alleles carry; two peaks at p and 1−p give
+  the split.
+- **Variants:** binomial genotypes from the 31-mers around each site.
+- **Output:** `PREFIX.tsv`, `PREFIX.json` (`genome.lpa.v1`), a result page `PREFIX.html` in German
+  and English, the report part `PREFIX.report.json` for Genome, and a run log with every decision
+  and stable error codes. MCP server: `lpa-wgs mcp`.
+
+## Validation
+
+Truth: haplotype-resolved assemblies of the Human Pangenome Reference Consortium (HPRC); KIV-2
+copies of each haplotype counted in the assembly. Reads: 30x Illumina genomes of the same samples
+from the 1000 Genomes Project. Numbers from `lpa-wgs-validate` ([validation](validation/README.md),
+`validation/results/dev.txt` and `check.txt`). The development set set the parameters; the check
+set decided every change as well, so neither is unseen. KILDA (commit 7407593, jellyfish 2.3.1) and
+the Genome 3.x window ratio ran on the same reads.
+
+| 145 check samples (KIV-2 copies, both chromosomes) | lpa-wgs | KILDA | Genome 3.x window |
+|---|---|---|---|
+| mean absolute error | 0.75 | 3.44 | 33.84 |
+| median error | −0.05 | −3.25 | −33.66 |
+| within 1 copy | 104 | 5 | 0 |
+| within 2 copies | 139 | 19 | 0 |
+| 95 % interval covers the truth | 143 | (none given) | (none given) |
+
+| 78 development samples | lpa-wgs | KILDA | Genome 3.x window |
+|---|---|---|---|
+| mean absolute error | 0.76 | 3.59 | 35.18 |
+| within 1 copy | 58 | 0 | 0 |
+| within 2 copies | 74 | 10 | 0 |
+| 95 % interval covers the truth | 78 | (none given) | (none given) |
+
+Genotypes: lpa-wgs called all 434 known genotypes of the check set and all 234 of the development
+set right; KILDA reported one wrong carrier status (rs41272114). The allele split succeeded in 63 of
+145 check samples with a mean error of 1.07 copies for the smaller allele (40 of 78, 1.13 in
+development).
+
+The unseen set (57 HGSVC3 genomes) is measured once with the frozen version before the first
+release.
+
+## Start
+
+Download the package of your system from the releases page and start `lpa-wgs-start.command`
+(macOS, Linux) or `lpa-wgs-start.bat` (Windows). By hand:
+
+    lpa-wgs SAMPLE.cram out/SAMPLE 8 GRCh38.fa
+    lpa-wgs R1.fq.gz R2.fq.gz out/SAMPLE
+
+## Documentation
+
+- [Manual](docs/manual/README.md): commands, method, files, switches, run log, error codes, MCP server
+- [Validation](validation/README.md) and [changes](CHANGELOG.md)
+
+## License
+
+MIT, Peter Jungwirth, PJ Labs.

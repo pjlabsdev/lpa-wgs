@@ -427,6 +427,26 @@ mod tests {
         }
     }
 
+    /// README states the validation numbers of validation/results
+    #[test]
+    fn readme_numbers() {
+        let r = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md")).unwrap();
+        for v in &VALIDATION {
+            for want in [
+                format!("| mean absolute error | {} | {} |", v.mae, v.kilda_mae),
+                format!("| within 1 copy | {} |", v.within1),
+                format!("| within 2 copies | {} |", v.within2),
+                format!("| 95 % interval covers the truth | {} |", v.ci_cover),
+                format!("all {} ", v.gt_known),
+                format!("{} of\n{} {}", v.split, v.samples, "").trim_end().to_string(),
+            ] {
+                let flat = r.replace('\n', " ");
+                let w = want.replace('\n', " ");
+                assert!(flat.contains(&w), "README lacks {w:?} ({})", v.id);
+            }
+        }
+    }
+
     /// a part from a small result: every key resolves in both languages, the checksum holds
     #[test]
     fn part_from_result() {
