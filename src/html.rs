@@ -62,7 +62,7 @@ th{font-weight:500;text-align:left;color:var(--soft-fg);font-size:11px;letter-sp
 td{border-bottom:1px solid var(--hair);padding:11px 12px 11px 0;vertical-align:top}
 tr:last-child td{border-bottom:0}
 td.g{font-weight:500;white-space:nowrap}
-td.n{text-align:right;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}.panel+.panel{margin-top:12px}th:last-child,td:last-child{padding-right:0}
 tr.absent td{color:var(--soft-fg)}tr.absent td.g{font-weight:400}
 .copies{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(19em,100%),1fr));gap:6px 28px}
 .full{display:block;color:var(--soft-fg);font-size:12px}
@@ -505,20 +505,9 @@ fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> Strin
 
     // tables of the report part
     for x in list(&part["results"]).iter().filter(|x| x["kind"] == "table") {
-        o.push_str(&format!("<h2>{}</h2>\n<div class=\"panel\"><table><thead><tr>", r(&x["title"])));
-        for c in list(&x["columns"]) {
-            o.push_str(&format!("<th>{}</th>", r(&c)));
-        }
-        o.push_str("</tr></thead><tbody>");
-        for row in list(&x["rows"]) {
-            o.push_str("<tr>");
-            for (i, c) in list(&row).iter().enumerate() {
-                let txt = if c.is_object() { r(c) } else { esc(&val(c)) };
-                o.push_str(&format!("<td class=\"{}\">{txt}</td>", if i == 0 { "g" } else if c.is_number() { "n" } else { "" }));
-            }
-            o.push_str("</tr>");
-        }
-        o.push_str("</tbody></table></div>\n");
+        let head: Vec<String> = list(&x["columns"]).iter().map(&r).collect();
+        let rows: Vec<Vec<String>> = list(&x["rows"]).iter().map(|row| list(row).iter().map(|c| if c.is_object() { r(c) } else { esc(&val(c)) }).collect()).collect();
+        o.push_str(&format!("<h2>{}</h2>\n{}", r(&x["title"]), grid(&head, &rows)));
     }
 
     // quality
@@ -565,6 +554,30 @@ fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> Strin
     o
 }
 
+/// a table in a panel. A column is set right, head and cells alike, when all its cells are numbers
+/// (or a mark or "-"); otherwise left, so that head and values of a column always line up.
+fn grid(head: &[String], rows: &[Vec<String>]) -> String {
+    let numeric = |c: &str| {
+        let c = c.trim();
+        matches!(c, "-" | "✓" | "✗" | "") || (c.trim_start_matches('-').starts_with(|ch: char| ch.is_ascii_digit()) && c.chars().all(|ch| ch.is_ascii_digit() || " .,/()-–".contains(ch)))
+    };
+    let right: Vec<bool> = (0..head.len()).map(|i| i > 0 && rows.iter().any(|r| r.get(i).is_some_and(|c| c.starts_with(|ch: char| ch.is_ascii_digit() || ch == '-'))) && rows.iter().all(|r| r.get(i).is_none_or(|c| numeric(c)))).collect();
+    let mut o = String::from("<div class=\"panel\"><table><thead><tr>");
+    for (i, h) in head.iter().enumerate() {
+        o.push_str(&format!("<th{}>{h}</th>", if right[i] { " class=\"n\"" } else { "" }));
+    }
+    o.push_str("</tr></thead><tbody>");
+    for r in rows {
+        o.push_str("<tr>");
+        for (i, c) in r.iter().enumerate() {
+            o.push_str(&format!("<td class=\"{}\">{c}</td>", if i == 0 { "g" } else if right.get(i) == Some(&true) { "n" } else { "" }));
+        }
+        o.push_str("</tr>");
+    }
+    o.push_str("</tbody></table></div>\n");
+    o
+}
+
 fn markers_note(de: bool) -> String {
     format!(
         "<div class=\"keys\"><span><i class=\"bkk\"></i>{}</span><span><i class=\"pkk\"></i>{}</span><span><i class=\"band\"></i>{}</span></div><p class=\"note\">{}</p>",
@@ -586,20 +599,8 @@ fn details_tab(rep: &Value, det: &Value, log: &[Value], de: bool) -> String {
     let list = |v: &Value| v.as_array().unwrap_or(&empty).clone();
     let mut o = String::from("<section class=\"tab-d\">\n");
     let table = |o: &mut String, head: &[&str], rows: Vec<Vec<String>>| {
-        o.push_str("<div class=\"panel\"><table><thead><tr>");
-        for h in head {
-            o.push_str(&format!("<th>{h}</th>"));
-        }
-        o.push_str("</tr></thead><tbody>");
-        for r in rows {
-            o.push_str("<tr>");
-            for (i, c) in r.iter().enumerate() {
-                let n = i > 0 && c.trim_start_matches('-').chars().next().is_some_and(|ch| ch.is_ascii_digit());
-                o.push_str(&format!("<td class=\"{}\">{c}</td>", if i == 0 { "g" } else if n { "n" } else { "" }));
-            }
-            o.push_str("</tr>");
-        }
-        o.push_str("</tbody></table></div>\n");
+        let head: Vec<String> = head.iter().map(|h| h.to_string()).collect();
+        o.push_str(&grid(&head, &rows));
     };
 
     o.push_str(&format!(
@@ -762,6 +763,18 @@ pub fn run(a: &[String]) {
 
 #[cfg(test)]
 mod tests {
+    /// head and cells of a column are set the same way: right only when every cell is a number
+    #[test]
+    fn columns_line_up() {
+        let head: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| s.to_string()).collect();
+        let rows = vec![vec!["x".to_string(), "12.5".into(), "0/1".into(), "4".into()], vec!["y".to_string(), "-".into(), "1/1".into(), "true".into()]];
+        let t = super::grid(&head, &rows);
+        assert!(t.contains("<th>a</th><th class=\"n\">b</th><th class=\"n\">c</th><th>d</th>"), "{t}");
+        assert!(t.contains("<td class=\"g\">x</td><td class=\"n\">12.5</td><td class=\"n\">0/1</td><td class=\"\">4</td>"), "{t}");
+        // every table of the page goes through grid: no cell is set right under a head set left
+        assert_eq!(super::CSS.matches("td.n,th.n{text-align:right").count(), 1);
+    }
+
     /// the page shows the numbers of the result in both languages, and no message stays unresolved
     #[test]
     fn page_from_result() {
