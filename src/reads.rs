@@ -1,0 +1,137 @@
+//! Read input: counts the panel 31-mers (KIV-2, normalisation, SNP alleles) on every read of two
+//! FASTQ files or of the BAM/CRAM read set. Both inputs feed the same collector, so they count the
+//! same reads the same way.
+use crate::db::{Db, kmers};
+use ahash::AHashMap;
+use std::io::{BufRead, BufReader, Read};
+
+pub struct Counts {
+    pub pairs: u64,
+    pub kiv2: Vec<u32>,
+    pub norm: Vec<u32>,
+    /// per SNP: counts of the reference and the alternative 31-mers
+    pub snp: Vec<(Vec<u32>, Vec<u32>)>,
+}
+
+type Fail = (&'static str, String);
+
+#[derive(Clone, Copy)]
+enum Slot {
+    Kiv2(u32),
+    Norm(u32),
+    SnpRef(u16, u16),
+    SnpAlt(u16, u16),
+}
+
+pub struct Collector {
+    at: AHashMap<u64, Slot>,
+    c: Counts,
+}
+
+impl Collector {
+    pub fn new(db: &Db) -> Collector {
+        let mut at = AHashMap::new();
+        for (i, &k) in db.kiv2.iter().enumerate() {
+            at.insert(k, Slot::Kiv2(i as u32));
+        }
+        for (i, &k) in db.norm.iter().enumerate() {
+            at.insert(k, Slot::Norm(i as u32));
+        }
+        for (s, (r, a)) in db.snp_kmers.iter().enumerate() {
+            for (j, &k) in r.iter().enumerate() {
+                at.insert(k, Slot::SnpRef(s as u16, j as u16));
+            }
+            for (j, &k) in a.iter().enumerate() {
+                at.insert(k, Slot::SnpAlt(s as u16, j as u16));
+            }
+        }
+        let snp = db.snp_kmers.iter().map(|(r, a)| (vec![0; r.len()], vec![0; a.len()])).collect();
+        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp } }
+    }
+
+    fn read(&mut self, s: &[u8]) {
+        let c = &mut self.c;
+        let at = &self.at;
+        kmers(s, |_, k| match at.get(&k) {
+            Some(Slot::Kiv2(i)) => c.kiv2[*i as usize] += 1,
+            Some(Slot::Norm(i)) => c.norm[*i as usize] += 1,
+            Some(Slot::SnpRef(s, j)) => c.snp[*s as usize].0[*j as usize] += 1,
+            Some(Slot::SnpAlt(s, j)) => c.snp[*s as usize].1[*j as usize] += 1,
+            None => {}
+        });
+    }
+
+    /// one read pair (qualities are not used)
+    pub fn add(&mut self, _name: &str, s1: &[u8], _q1: &[u8], s2: &[u8], _q2: &[u8]) {
+        self.c.pairs += 1;
+        self.read(s1);
+        self.read(s2);
+    }
+
+    pub fn finish(self) -> Counts {
+        self.c
+    }
+}
+
+fn open(path: &str) -> Result<Box<dyn BufRead>, Fail> {
+    let io = |e: std::io::Error| (if e.kind() == std::io::ErrorKind::NotFound { "LW-E010" } else { "LW-E015" }, format!("{path}: {e}"));
+    let mut f = std::fs::File::open(path).map_err(io)?;
+    let mut magic = [0u8; 2];
+    let n = f.read(&mut magic).map_err(io)?;
+    drop(f);
+    let f = std::fs::File::open(path).map_err(io)?;
+    if n == 2 && magic == [0x1f, 0x8b] {
+        Ok(Box::new(BufReader::with_capacity(1 << 20, flate2::read::MultiGzDecoder::new(BufReader::with_capacity(1 << 20, f)))))
+    } else {
+        Ok(Box::new(BufReader::with_capacity(1 << 20, f)))
+    }
+}
+
+fn next_rec(r: &mut dyn BufRead, buf: &mut [String; 4]) -> Result<bool, Fail> {
+    for (i, b) in buf.iter_mut().enumerate() {
+        b.clear();
+        let n = r.read_line(b).map_err(|e| (if e.kind() == std::io::ErrorKind::InvalidData { "LW-E016" } else { "LW-E015" }, e.to_string()))?;
+        if n == 0 {
+            if i == 0 {
+                return Ok(false);
+            }
+            return Err(("LW-E016", "FASTQ ends inside a record".into()));
+        }
+        while b.ends_with('\n') || b.ends_with('\r') {
+            b.pop();
+        }
+    }
+    if !buf[0].starts_with('@') {
+        return Err(("LW-E016", format!("not a FASTQ record: {}", buf[0].chars().take(80).collect::<String>())));
+    }
+    Ok(true)
+}
+
+fn qname(h: &str) -> String {
+    let n = h[1..].split_whitespace().next().unwrap_or("");
+    n.strip_suffix("/1").or_else(|| n.strip_suffix("/2")).unwrap_or(n).to_string()
+}
+
+/// all pairs of two FASTQ files
+pub fn read_fastq(db: &Db, r1: &str, r2: &str) -> Result<Counts, Fail> {
+    let mut col = Collector::new(db);
+    let mut a = open(r1)?;
+    let mut b = open(r2)?;
+    let (mut x, mut y): ([String; 4], [String; 4]) = Default::default();
+    loop {
+        let ha = next_rec(&mut *a, &mut x).map_err(|(c, e)| (c, format!("{r1}: {e}")))?;
+        let hb = next_rec(&mut *b, &mut y).map_err(|(c, e)| (c, format!("{r2}: {e}")))?;
+        if !ha || !hb {
+            if ha != hb {
+                return Err(("LW-E016", format!("{r1} and {r2} have a different number of reads")));
+            }
+            break;
+        }
+        let (n1, n2) = (qname(&x[0]), qname(&y[0]));
+        if n1 != n2 {
+            return Err(("LW-E016", format!("{r1} and {r2} are not in the same order: read {} is {n1} in R1 and {n2} in R2", col.c.pairs + 1)));
+        }
+        col.add(&n1, x[1].as_bytes(), x[3].as_bytes(), y[1].as_bytes(), y[3].as_bytes());
+    }
+    Ok(col.finish())
+}

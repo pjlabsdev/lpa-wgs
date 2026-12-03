@@ -1,0 +1,7 @@
+//! lpa-wgs: LPA / Lp(a) genetics from whole-genome sequencing reads.
+pub mod bamin;
+pub mod cn;
+pub mod db;
+pub mod errors;
+pub mod reads;
+pub mod runlog;

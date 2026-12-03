@@ -1,0 +1,21 @@
+[package]
+name = "lpa-wgs"
+version = "0.1.0"
+edition = "2024"
+description = "LPA / Lp(a) genetics from whole-genome sequencing: KIV-2 copy number and LPA variant genotypes"
+license = "MIT"
+repository = "https://github.com/pjlabsdev/lpa-wgs"
+
+[lib]
+name = "lpawgs"
+path = "src/lib.rs"
+
+[dependencies]
+ahash = "0.8.12"
+flate2 = "1.1.11"
+noodles = { version = "0.119", features = ["bam", "cram", "sam", "bgzf", "core", "fasta", "csi"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+
+[profile.release]
+opt-level = 3
