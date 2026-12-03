@@ -52,7 +52,7 @@ Every way a run of lpa-wgs can end with an error has a stable code. The message 
 
 ## LW-E021
 
-**Result file unreadable.** Cause: the JSON given to lpa-wgs html or diag is missing or not an lpa-wgs result. What to do: give the PREFIX.json written by a run.
+**Result file unreadable.** Cause: the JSON given to lpa-wgs html, report or diag is missing or not an lpa-wgs result. What to do: give the PREFIX.json written by a run.
 
 ## LW-E099
 

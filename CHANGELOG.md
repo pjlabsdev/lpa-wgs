@@ -28,6 +28,13 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   values, `--trace`, `lpa-wgs diag`, MCP server `lpa-wgs mcp`, manual under `docs/manual`.
 - A BAM or CRAM without index ends at once with LW-E013 (before: six I/O retries over five
   minutes, then LW-E015).
+- Report part `PREFIX.report.json` (schema genome.report.v1: findings with certainty, tables, chart
+  as data, run quality, method, validation numbers from `validation/results`, limits, references,
+  messages German and English) and the result page `PREFIX.html` (self-contained, German/English,
+  light/dark, print with page numbers). Commands `lpa-wgs report` and `lpa-wgs html` build them
+  again from a result; `LPA_WGS_LANG` sets the first language. PREFIX.tsv unchanged (3 samples).
+- The effect note of rs41272114 in PREFIX.json cites Kyriakou et al. 2014 (the study of this splice
+  variant) instead of Di Maio et al. 2020.
 - Fixed: a CRAM whose reads are all placed on a chromosome (no unplaced container in the
   .crai) stopped with LW-E014 at its end. CRAM and BAM of the same reads now give the same
   result (3 HPRC samples and the test file `tests/data/no_unplaced.cram`, byte-identical TSV).

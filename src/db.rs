@@ -33,7 +33,7 @@ pub struct Snp {
 pub const SNPS: &[Snp] = &[
     Snp { id: "rs10455872", pos: 160_589_086, refb: b'A', alt: b'G', effect: "raises Lp(a) (Clarke 2009)" },
     Snp { id: "rs3798220", pos: 160_540_105, refb: b'T', alt: b'C', effect: "raises Lp(a) (Clarke 2009)" },
-    Snp { id: "rs41272114", pos: 160_585_045, refb: b'C', alt: b'T', effect: "splice-site null allele, lowers Lp(a) (Di Maio 2020)" },
+    Snp { id: "rs41272114", pos: 160_585_045, refb: b'C', alt: b'T', effect: "splice-site null allele, lowers Lp(a) (Kyriakou 2014)" },
 ];
 
 pub struct Db {

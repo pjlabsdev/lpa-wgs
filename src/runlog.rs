@@ -183,6 +183,7 @@ pub const KNOBS: &[(&str, &str)] = &[
     ("LPA_ALLELES", "on (0: no split of the KIV-2 copies between the alleles; output as before the split)"),
     ("LPA_MIN_GQ", "20 (genotype quality needed for a call, else uncertain)"),
     ("LPA_TRACE", "none (subjects followed in detail: rs10455872, rs3798220, rs41272114, kiv2, alleles)"),
+    ("LPA_WGS_LANG", "from LANG (first language of the page PREFIX.html: de or en)"),
     ("LPA_IO_RETRIES", "6 (retries of a failed read of a BAM/CRAM)"),
     ("LPA_TEST_IO_FAULT", "none (testing: one I/O fault after N records)"),
 ];

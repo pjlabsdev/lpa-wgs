@@ -2,6 +2,8 @@
 fn main() {
     println!("cargo:rerun-if-env-changed=LPA_WGS_COMMIT");
     println!("cargo:rerun-if-changed=.git/HEAD");
+    // changes with every commit, also on the same branch
+    println!("cargo:rerun-if-changed=.git/logs/HEAD");
     if std::env::var("LPA_WGS_COMMIT").is_err() {
         if let Ok(o) = std::process::Command::new("git").args(["rev-parse", "--short", "HEAD"]).output() {
             let c = String::from_utf8_lossy(&o.stdout).trim().to_string();

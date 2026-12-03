@@ -18,6 +18,7 @@ pub const PAGES: &[(&str, &str)] = &[
     ("run", include_str!("../docs/manual/run.md")),
     ("method", include_str!("../docs/manual/method.md")),
     ("output", include_str!("../docs/manual/output.md")),
+    ("report", include_str!("../docs/manual/report.md")),
     ("log", include_str!("../docs/manual/log.md")),
     ("mcp", include_str!("../docs/manual/mcp.md")),
     ("diag", include_str!("../docs/manual/diag.md")),
@@ -215,7 +216,7 @@ impl Server {
     fn resources(&self) -> Value {
         let mut v: Vec<Value> = PAGES.iter().map(|(n, _)| json!({"uri": format!("lpa-wgs://manual/{n}"), "name": format!("manual: {n}"), "mimeType": "text/markdown"})).collect();
         for (id, r) in &self.runs {
-            for (ext, mime) in [("json", "application/json"), ("tsv", "text/tab-separated-values"), ("log.jsonl", "application/jsonl"), ("log.txt", "text/plain")] {
+            for (ext, mime) in [("json", "application/json"), ("report.json", "application/json"), ("html", "text/html"), ("tsv", "text/tab-separated-values"), ("log.jsonl", "application/jsonl"), ("log.txt", "text/plain")] {
                 let p = format!("{}.{ext}", r.prefix);
                 if std::path::Path::new(&p).is_file() {
                     v.push(json!({"uri": format!("file://{}", abs(&p)), "name": format!("{id}: {ext}"), "mimeType": mime}));
@@ -234,7 +235,7 @@ impl Server {
         // only the result and log files of runs started here
         let ok = self.runs.values().any(|r| {
             let rp = abs(&r.prefix);
-            ["json", "tsv", "log.jsonl", "log.txt"].iter().any(|e| p == format!("{rp}.{e}"))
+            ["json", "report.json", "html", "tsv", "log.jsonl", "log.txt"].iter().any(|e| p == format!("{rp}.{e}"))
         });
         if !ok {
             return Err("only the result and log files of runs started by this server can be read".into());

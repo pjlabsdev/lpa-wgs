@@ -3,6 +3,8 @@ pub mod bamin;
 pub mod cn;
 pub mod db;
 pub mod errors;
+pub mod html;
 pub mod mcp;
 pub mod reads;
+pub mod report;
 pub mod runlog;

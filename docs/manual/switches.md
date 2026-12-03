@@ -3,8 +3,9 @@
 | Variable | Default | Effect |
 |---|---|---|
 | `LPA_GENOME_FILTER` | on | `0` keeps the panel 31-mers that also occur elsewhere in GRCh38 |
-| `LPA_ALLELES` | on | `0` leaves out the split between the alleles; the output is then byte-identical to the version without it |
+| `LPA_ALLELES` | on | `0` leaves out the split between the alleles; PREFIX.tsv and PREFIX.json are then byte-identical to the version without it |
 | `LPA_MIN_GQ` | 20 | genotype quality needed for a call |
+| `LPA_WGS_LANG` | from `LANG` | first language of the page PREFIX.html (`de` or `en`) |
 | `LPA_TRACE` | none | subjects followed in the run log, as `--trace` |
 | `LPA_IO_RETRIES` | 6 | retries of a failed read of a BAM/CRAM (waits 5, 10, 20 ... s) |
 | `LPA_TEST_IO_FAULT` | none | testing only: one I/O fault after N records |

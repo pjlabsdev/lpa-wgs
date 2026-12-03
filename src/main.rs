@@ -1,4 +1,4 @@
-use lpawgs::{bamin, cn, db, errors, mcp, reads, runlog};
+use lpawgs::{bamin, cn, db, errors, html, mcp, reads, report, runlog};
 use serde_json::json;
 
 fn usage() -> ! {
@@ -8,6 +8,8 @@ fn usage() -> ! {
   lpa-wgs READS.fq.gz|- OUTPREFIX   (one FASTQ: single-end, interleaved or standard input)
   lpa-wgs INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM)]
 options: --trace rs10455872,kiv2,alleles   (details of these subjects in the run log)
+  lpa-wgs html PREFIX.json     (result page PREFIX.html again)
+  lpa-wgs report PREFIX.json [--text de|en]   (report part genome.report.v1)
   lpa-wgs diag PREFIX     diagnostic package of a run (log and version, no reads)
   lpa-wgs mcp             MCP server over stdio
   lpa-wgs --version",
@@ -40,6 +42,8 @@ fn main() {
         }
         Some("mcp") => return mcp::run(),
         Some("diag") => return runlog::diag(&args[1..]),
+        Some("report") => return report::run(&args[1..]),
+        Some("html") => return html::run(&args[1..]),
         _ => {}
     }
     let mut trace: Vec<String> = std::env::var("LPA_TRACE").map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()).unwrap_or_default();
@@ -159,7 +163,11 @@ fn main() {
     let w = |p: String, s: String| std::fs::write(&p, s).unwrap_or_else(|e| errors::fail("LW-E020", &format!("{p}: {e}")));
     w(format!("{out}.tsv"), tsv);
     w(format!("{out}.json"), serde_json::to_string_pretty(&j).unwrap() + "\n");
-    step.end(json!({"files": 2}));
-    runlog::finish(true, vec![format!("{sample}.tsv"), format!("{sample}.json"), format!("{sample}.log.jsonl"), format!("{sample}.log.txt")]);
+    // the report part for the overall report of Genome (genome.report.v1) and the page, from PREFIX.json
+    if let Err(e) = html::write(&out) {
+        errors::fail("LW-E020", &format!("cannot write the result page: {e}"));
+    }
+    step.end(json!({"files": 4}));
+    runlog::finish(true, vec![format!("{sample}.tsv"), format!("{sample}.json"), format!("{sample}.report.json"), format!("{sample}.html"), format!("{sample}.log.jsonl"), format!("{sample}.log.txt")]);
     eprintln!("[done] KIV-2 {:.2} ({:.1}-{:.1}) in {:.1} s", cnv.kiv2, cnv.low, cnv.high, t0.elapsed().as_secs_f64());
 }

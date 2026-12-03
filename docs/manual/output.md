@@ -17,3 +17,8 @@ columns are missing with `LPA_ALLELES=0`), then per variant `rsID` (0/0, 0/1, 1/
 | `kiv2_alleles` | `smaller`, `larger` (copies), `support` (markers in the weaker peak), or null |
 | `variants` | per variant `id`, `pos_grch38`, `refb`, `alt`, `ref_depth`, `alt_depth`, `call`, `alt_alleles`, `quality`, `effect` |
 | `seconds` | run time |
+
+## PREFIX.report.json and PREFIX.html
+
+The report part (schema genome.report.v1) and the result page, both built from PREFIX.json; see
+[report](report.md).

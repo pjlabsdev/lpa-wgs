@@ -9,6 +9,7 @@ rs41272114. Research use only.
 | [run](run.md) | command line, inputs, threads, trace |
 | [method](method.md) | how the numbers are computed |
 | [output](output.md) | PREFIX.tsv and PREFIX.json (schema genome.lpa.v1) |
+| [report](report.md) | PREFIX.report.json (genome.report.v1) and the page PREFIX.html |
 | [log](log.md) | run log PREFIX.log.jsonl / .log.txt (schema genome.log.v1) |
 | [mcp](mcp.md) | MCP server for agents (`lpa-wgs mcp`) |
 | [diag](diag.md) | diagnostic package (`lpa-wgs diag`) |
