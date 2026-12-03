@@ -431,7 +431,8 @@ mod tests {
     /// README states the validation numbers of validation/results
     #[test]
     fn readme_numbers() {
-        let r = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md")).unwrap();
+        // Windows checkouts may carry CRLF
+        let r = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md")).unwrap().replace("\r\n", "\n");
         for v in &VALIDATION {
             for want in [
                 format!("| mean absolute error | {} | {} |", v.mae, v.kilda_mae),
