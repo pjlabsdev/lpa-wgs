@@ -5,7 +5,7 @@ Every number in README, paper and pull requests comes from `lpa-wgs-validate` an
 
 ## Truth
 
-Haplotype-resolved assemblies, independent of KILDA and of the Genome 3.x window ratio:
+Haplotype-resolved assemblies, independent of KILDA:
 
 - Human Pangenome Reference Consortium, release 2 (HPRC): development and check samples.
   Assembly-to-GRCh38 alignments (winnowmap) and assembly FASTA: `sources/hprc_*.tsv`.
@@ -35,15 +35,14 @@ have a 30x genome of the 1000 Genomes Project. It is measured once with a frozen
 
 `scripts/extract_reads.sh` takes, from the 1000 Genomes 30x GRCh38 CRAM
 (`sources/1000g_30x_cram.tsv`), the reads of chr6:160 450 000-160 700 000 and all unmapped reads.
-lpa-wgs, KILDA and the Genome 3.x window ratio run on these same reads. Whole-genome tests use
+lpa-wgs and KILDA run on these same reads. Whole-genome tests use
 all reads of the CRAM.
 
 ## Baselines
 
 `scripts/baselines.sh`: KILDA at commit 74075935a895787e2d58b0663f7f2dcf771da21c (jellyfish 2.3.1
-and kilda.py with the commands of its kilda.nf and its GRCh38 k-mer files, without Nextflow), and
-the Genome 3.x window ratio (2 x depth chr6:160 589 000-160 638 000 / chr6:160 470 000-160 520 000,
-as in Genome 3.x). KILDA calls a carrier when one alternative 31-mer is seen.
+and kilda.py with the commands of its kilda.nf and its GRCh38 k-mer files, without Nextflow).
+KILDA calls a carrier when one alternative 31-mer is seen.
 
 ## Commands
 
@@ -53,24 +52,23 @@ as in Genome 3.x). KILDA calls a carrier when one alternative 31-mer is seen.
 | `lpa-wgs-validate truth truth/seq/*.fa` | truth lines: sample, haplotype, ok, contig, length, N, median, KIV-2 copies, agree, variant alleles |
 | `extract_reads.sh S` | reads of one sample |
 | `lpa-wgs sr/S.R1.fq.gz sr/S.R2.fq.gz OUT/S` | lpa-wgs on them |
-| `baselines.sh S` | KILDA and Genome 3.x window on the same reads |
-| `lpa-wgs-validate --truth truth/hprc.tsv --samples samples/check.txt --lpa results/check --kilda results/kilda --g3 results/g3 --name check` | the tables in `results/check.txt` |
+| `baselines.sh S` | KILDA on the same reads |
+| `lpa-wgs-validate --truth truth/hprc.tsv --samples samples/check.txt --lpa results/check --kilda results/kilda --name check` | the tables in `results/check.txt` |
 
 ## Results
 
 - `results/dev.txt`, `results/check.txt`: copy number (mean absolute error, median error, within
-  1 and 2 copies, coverage of the 95 % interval), allele split, genotypes, for lpa-wgs, KILDA and
-  Genome 3.x.
-- `results/dev/`, `results/check/`: lpa-wgs output per sample; `results/kilda/`, `results/g3/`:
-  baseline output per sample.
+  1 and 2 copies, coverage of the 95 % interval), allele split, genotypes, for lpa-wgs and KILDA.
+- `results/dev/`, `results/check/`: lpa-wgs output per sample; `results/kilda/`: KILDA output
+  per sample.
 
 ## Unseen
 
 Measured once with the version tagged `unseen-frozen-1` (commit 51ff2ca); nothing was changed
 after it (`results/unseen/`, `results/unseen.txt`, `results/unseen_points.tsv`):
 `lpa-wgs-validate --truth truth/hgsvc3_unseen.tsv --samples samples/unseen.txt --lpa results/unseen
---kilda results/kilda --g3 results/g3 --name unseen --points results/unseen_points.tsv`.
-57 HGSVC3 samples: lpa-wgs mean absolute error 0.75 copies (KILDA 3.75, window 35.38), 42 within
+--kilda results/kilda --name unseen --points results/unseen_points.tsv`.
+57 HGSVC3 samples: lpa-wgs mean absolute error 0.75 copies (KILDA 3.75), 42 within
 one copy, interval covers 56 of 57, genotypes 170 right, none wrong. These samples are now used.
 
 ## Depth

@@ -21,10 +21,10 @@ jobs:
         shell: bash
         run: |
           for set in dev check; do
-            ./target/release/lpa-wgs-validate --truth validation/truth/hprc.tsv --samples validation/samples/$set.txt --lpa validation/results/$set --kilda validation/results/kilda --g3 validation/results/g3 --name $set > /tmp/$set.txt
+            ./target/release/lpa-wgs-validate --truth validation/truth/hprc.tsv --samples validation/samples/$set.txt --lpa validation/results/$set --kilda validation/results/kilda --name $set > /tmp/$set.txt
             diff validation/results/$set.txt /tmp/$set.txt
           done
-          ./target/release/lpa-wgs-validate --truth validation/truth/hgsvc3_unseen.tsv --samples validation/samples/unseen.txt --lpa validation/results/unseen --kilda validation/results/kilda --g3 validation/results/g3 --name unseen | diff validation/results/unseen.txt -
+          ./target/release/lpa-wgs-validate --truth validation/truth/hgsvc3_unseen.tsv --samples validation/samples/unseen.txt --lpa validation/results/unseen --kilda validation/results/kilda --name unseen | diff validation/results/unseen.txt -
           ./target/release/lpa-wgs-validate --truth validation/truth/hprc.tsv --samples validation/samples/grch37.txt --lpa validation/results/grch37 --name grch37 | diff validation/results/grch37.txt -
           ./target/release/lpa-wgs-validate --truth validation/truth/hprc.tsv --samples validation/samples/wholegenome.txt --lpa validation/results/wholegenome/lpa --kilda validation/results/wholegenome/kilda --name wholegenome | diff validation/results/wholegenome.txt -
   paper:

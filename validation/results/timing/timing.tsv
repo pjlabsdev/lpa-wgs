@@ -2,5 +2,5 @@ tool	input	runs	wall_s_median	cpu_s	max_rss_mb	threads	kiv2
 lpa-wgs 0.1.0 (8512b6a)	BAM	3	0.43	0.69	58	4	38.17
 lpa-wgs 0.1.0 (8512b6a)	FASTQ pair	1	655.3	646.1	31	1	37.94
 lpa-wgs 0.1.0 (9eb1e6e)	FASTQ pair	3	263.0	1248.7	57	4	37.94
-KILDA (Genome 3.x chain)	BAM	1	5682.5	17602	7271	4	33.91
-KILDA (Genome 3.x chain)	FASTQ pair	1	2872.5	11741	824	4	33.90
+KILDA (BAM to FASTQ, jellyfish)	BAM	1	5682.5	17602	7271	4	33.91
+KILDA (jellyfish)	FASTQ pair	1	2872.5	11741	824	4	33.90

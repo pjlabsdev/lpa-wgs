@@ -4,7 +4,7 @@ LPA from whole-genome sequencing reads: the number of KIV-2 repeats of both chro
 with a 95 % interval, the copies of each allele where the reads tell them apart, and the genotypes
 of the Lp(a) variants rs10455872, rs3798220 and rs41272114. A single Rust program, no external tool
 at run time, no reference data to download (the LPA panel is built into the program). It replaces
-KILDA and the window ratio of Genome 3.x. Research use only; it does not measure the Lp(a) level in
+KILDA. Research use only; it does not measure the Lp(a) level in
 the blood.
 
 - **Input:** paired FASTQ, one FASTQ (single-end, interleaved or standard input), or an indexed
@@ -26,23 +26,23 @@ Truth: haplotype-resolved assemblies of the Human Pangenome Reference Consortium
 copies of each haplotype counted in the assembly. Reads: 30x Illumina genomes of the same samples
 from the 1000 Genomes Project. Numbers from `lpa-wgs-validate` ([validation](validation/README.md),
 `validation/results/dev.txt` and `check.txt`). The development set set the parameters; the check
-set decided every change as well, so neither is unseen. KILDA (commit 7407593, jellyfish 2.3.1) and
-the Genome 3.x window ratio ran on the same reads.
+set decided every change as well, so neither is unseen. KILDA (commit 7407593, jellyfish 2.3.1) ran on
+the same reads.
 
-| 145 check samples (KIV-2 copies, both chromosomes) | lpa-wgs | KILDA | Genome 3.x window |
-|---|---|---|---|
-| mean absolute error | 0.75 | 3.44 | 33.84 |
-| median error | −0.05 | −3.25 | −33.66 |
-| within 1 copy | 104 | 5 | 0 |
-| within 2 copies | 139 | 19 | 0 |
-| 95 % interval covers the truth | 143 | (none given) | (none given) |
+| 145 check samples (KIV-2 copies, both chromosomes) | lpa-wgs | KILDA |
+|---|---|---|
+| mean absolute error | 0.75 | 3.44 |
+| median error | −0.05 | −3.25 |
+| within 1 copy | 104 | 5 |
+| within 2 copies | 139 | 19 |
+| 95 % interval covers the truth | 143 | (none given) |
 
-| 78 development samples | lpa-wgs | KILDA | Genome 3.x window |
-|---|---|---|---|
-| mean absolute error | 0.76 | 3.59 | 35.18 |
-| within 1 copy | 58 | 0 | 0 |
-| within 2 copies | 74 | 10 | 0 |
-| 95 % interval covers the truth | 78 | (none given) | (none given) |
+| 78 development samples | lpa-wgs | KILDA |
+|---|---|---|
+| mean absolute error | 0.76 | 3.59 |
+| within 1 copy | 58 | 0 |
+| within 2 copies | 74 | 10 |
+| 95 % interval covers the truth | 78 | (none given) |
 
 Genotypes: lpa-wgs called all 434 known genotypes of the check set and all 234 of the development
 set right; KILDA reported one wrong carrier status (rs41272114). The allele split succeeded in 63 of
@@ -52,7 +52,7 @@ development).
 Fewer reads (`validation/results/depth`, the same pairs dropped for both tools):
 
 | depth (145 check samples) | lpa-wgs MAE | KILDA MAE | lpa-wgs within 1 | KILDA within 1 | interval covers |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 30x | 0.75 | 3.44 | 104 | 5 | 143/145 |
 | 15x | 0.87 | 3.42 | 87 | 8 | 144/145 |
 | 10x | 0.95 | 3.50 | 90 | 9 | 145/145 |
@@ -65,13 +65,13 @@ Unseen set (`validation/results/unseen.txt`): 57 genomes of the Human Genome Str
 Consortium (HGSVC3) that are in no other set, measured once with the frozen version (tag
 `unseen-frozen-1`) and not looked at before.
 
-| 57 unseen samples | lpa-wgs | KILDA | Genome 3.x window |
-|---|---|---|---|
-| mean absolute error | 0.75 | 3.75 | 35.38 |
-| median error | −0.21 | −3.83 | −34.56 |
-| within 1 copy | 42 | 0 | 0 |
-| within 2 copies | 55 | 6 | 0 |
-| 95 % interval covers the truth | 56 | (none given) | (none given) |
+| 57 unseen samples | lpa-wgs | KILDA |
+|---|---|---|
+| mean absolute error | 0.75 | 3.75 |
+| median error | −0.21 | −3.83 |
+| within 1 copy | 42 | 0 |
+| within 2 copies | 55 | 6 |
+| 95 % interval covers the truth | 56 | (none given) |
 
 Genotypes on the unseen set: 170 right, none wrong (one with unknown truth). Other inputs: three
 GRCh37 alignments (`grch37.txt`, mean error 0.89) and two whole 30x genomes (`wholegenome.txt`,
@@ -81,7 +81,7 @@ GRCh37 alignments (`grch37.txt`, mean error 0.89) and two whole 30x genomes (`wh
 
 MacBook Air (Apple M5, 16 GB), HG002 at 30x (truth 38 copies), `validation/results/timing`:
 
-| | lpa-wgs | KILDA as in Genome 3.x |
+| | lpa-wgs | KILDA |
 |---|---|---|
 | BAM, 4 threads | 0.43 s, 58 MB | 5683 s, 7.3 GB |
 | FASTQ pair, 4 threads | 263 s, 57 MB | 2873 s, 824 MB |
