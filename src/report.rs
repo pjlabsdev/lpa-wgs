@@ -31,8 +31,9 @@ pub const VALIDATION: [Val; 2] = [
     Val { id: "check", samples: 145, mae: "0.75", within1: 104, within2: 139, ci_cover: 143, kilda_mae: "3.44", split: 63, split_mae: "1.07", gt_right: 434, gt_known: 434 },
 ];
 
-/// lowest single-copy depth (31-mers) at which the method is validated (validation/results/depth)
-pub const MIN_DEPTH: f64 = 8.0;
+/// lowest single-copy depth (31-mers) at which the method is validated: the lowest sample of the
+/// 5x set in validation/results/depth (3.96; 223 samples, mean error 1.15 copies, interval covers all)
+pub const MIN_DEPTH: f64 = 4.0;
 /// KIV repeats of apo(a) besides KIV-2: KIV-1 and KIV-3 to KIV-10
 pub const OTHER_KIV: f64 = 9.0;
 /// small apo(a) isoforms (at most 22 kringle IV repeats) go with high Lp(a) (Kronenberg 2022)
@@ -79,7 +80,7 @@ const MSG: &[(&str, &str, &str)] = &[
     ("chart-kiv2", "KIV-2-Kopien mit 95-%-Intervall", "KIV-2 copies with 95 % interval"),
     ("chart-copies", "Kopien", "Copies"),
     ("qc-depth", "Tiefe im Einzelkopie-Teil von LPA (31-mere)", "Depth in the single-copy part of LPA (31-mers)"),
-    ("qc-depth-req", "Bezug für zwei Kopien; mindestens 8, darunter ist das Verfahren nicht geprüft", "reference for two copies; at least 8, the method is not validated below"),
+    ("qc-depth-req", "Bezug für zwei Kopien; mindestens 4 (etwa 5x), darunter ist das Verfahren nicht geprüft", "reference for two copies; at least 4 (about 5x), the method is not validated below"),
     ("qc-cv", "Schwankung der Tiefe zwischen 10-kb-Blöcken", "Depth variation between 10 kb blocks"),
     ("qc-cv-req", "höchstens 0,10; sie bestimmt die Breite des Intervalls", "at most 0.10; it sets the width of the interval"),
     ("qc-gt", "Alle Varianten sicher bestimmt", "Every variant called with certainty"),

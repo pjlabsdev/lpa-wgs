@@ -49,6 +49,18 @@ set right; KILDA reported one wrong carrier status (rs41272114). The allele spli
 145 check samples with a mean error of 1.07 copies for the smaller allele (40 of 78, 1.13 in
 development).
 
+Fewer reads (`validation/results/depth`, the same pairs dropped for both tools):
+
+| depth (145 check samples) | lpa-wgs MAE | KILDA MAE | lpa-wgs within 1 | KILDA within 1 | interval covers |
+|---|---|---|---|---|---|
+| 30x | 0.75 | 3.44 | 104 | 5 | 143/145 |
+| 15x | 0.87 | 3.42 | 87 | 8 | 144/145 |
+| 10x | 0.95 | 3.50 | 90 | 9 | 145/145 |
+| 5x | 1.15 | 3.57 | 76 | 12 | 145/145 |
+
+At 5x lpa-wgs reports most genotypes as uncertain (quality below 20) rather than guessing; none of
+its genotypes was wrong at any depth.
+
 The unseen set (57 HGSVC3 genomes) is measured once with the frozen version before the first
 release.
 

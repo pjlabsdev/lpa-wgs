@@ -63,3 +63,10 @@ as in Genome 3.x). KILDA calls a carrier when one alternative 31-mer is seen.
   Genome 3.x.
 - `results/dev/`, `results/check/`: lpa-wgs output per sample; `results/kilda/`, `results/g3/`:
   baseline output per sample.
+
+## Depth
+
+`scripts/depth.sh` keeps a fixed pseudo-random half, third and sixth of the read pairs (about 15x,
+10x and 5x; the same pairs in R1 and R2) and runs lpa-wgs and KILDA on them. Results:
+`results/depth/{15x,10x,5x}_{dev,check}.txt`. At 5x the single-copy 31-mer depth of the 223
+samples is 3.96 to about 5; the report part counts a run below 4 as outside the validated range.

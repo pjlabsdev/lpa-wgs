@@ -40,6 +40,10 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   result page; update check at start (`LPA_WGS_NO_UPDATE=1` skips it).
 - Function figure `docs/ablauf.html`: the schema as data (boxes, arrows from box to box); `tests/ablauf.rs`
   checks arrows, box texts, names against the code and every number against `validation/results`.
+- Depth robustness (`validation/results/depth`, 145 check samples, same pairs for both tools):
+  mean error lpa-wgs / KILDA 15x 0.87 / 3.42, 10x 0.95 / 3.50, 5x 1.15 / 3.57; interval covers
+  144, 145, 145 of 145; no wrong lpa-wgs genotype (5x: 324 of 435 uncertain). The report part now
+  counts a single-copy depth from 4 (lowest 5x sample 3.96) as validated (before: 8).
 - Fixed: a CRAM whose reads are all placed on a chromosome (no unplaced container in the
   .crai) stopped with LW-E014 at its end. CRAM and BAM of the same reads now give the same
   result (3 HPRC samples and the test file `tests/data/no_unplaced.cram`, byte-identical TSV).

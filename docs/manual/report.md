@@ -20,7 +20,7 @@ lpa-wgs report PREFIX.json [--text de|en]   # report part; --text prints it as p
 lpa-wgs html PREFIX.json                    # page and report part
 ```
 
-Run quality: single-copy depth at least 8 (31-mer depth; below that the method is not validated),
+Run quality: single-copy depth at least 4 (31-mer depth, about 5x; below that the method is not validated),
 depth variation between 10 kb blocks at most 0.10, every variant with quality at least 20.
 
 The isoform of the smaller allele is KIV-2 copies plus 9 (KIV-1 and KIV-3 to KIV-10). An isoform of
