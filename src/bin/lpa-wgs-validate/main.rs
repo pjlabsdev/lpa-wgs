@@ -1,7 +1,12 @@
 //! lpa-wgs-validate: compares lpa-wgs results (and optionally KILDA and the Genome 3.x window
 //! ratio) with the assembly truth. Every published accuracy number comes from this program.
 //!
-//! lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME]
+//! lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME] [--points OUT.tsv]
+//! lpa-wgs-validate paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ] [--html OUT.html] > REPORT.pdf
+//!
+//! --points writes one line per sample (truth, lpa-wgs with interval, KILDA, Genome 3.x) for the
+//! figures of the paper.
+//!
 //! lpa-wgs-validate truth HAP.fa...   (one truth line per haplotype sequence, see truth())
 //!
 //! TRUTH.tsv: sample, haplotype (1/2), status (ok), contig, length, N bases, median, KIV-2 copies,
@@ -9,6 +14,10 @@
 //! DIR of lpa-wgs: S.tsv per sample. KILDA: S/kilda_kiv2_CNs/kilda_kiv2.CNs. Genome 3.x: S.tsv
 //! (sample, ratio, depth, copies at column 4).
 use std::collections::{BTreeMap, HashMap};
+
+mod paper;
+#[cfg(feature = "paper")]
+mod typ;
 
 const ALT: [(&str, char); 3] = [("rs10455872", 'G'), ("rs3798220", 'C'), ("rs41272114", 'T')];
 
@@ -170,9 +179,14 @@ fn main() {
         }
         return;
     }
+    if a.first().map(|x| x.as_str()) == Some("paper") {
+        let r: Vec<&str> = a[1..].iter().map(|x| x.as_str()).collect();
+        paper::main(&r);
+        return;
+    }
     let opt = |k: &str| a.iter().position(|x| x == k).map(|i| a.get(i + 1).cloned().unwrap_or_else(|| die(&format!("{k} needs a value"))));
     if a.is_empty() || a.iter().any(|x| x == "-h" || x == "--help") {
-        println!("lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME]");
+        println!("lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME] [--points OUT.tsv]\nlpa-wgs-validate truth HAP.fa...\nlpa-wgs-validate paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ] [--html OUT.html] > REPORT.pdf");
         return;
     }
     let truth = load_truth(&opt("--truth").unwrap_or_else(|| die("--truth missing")));
@@ -181,6 +195,8 @@ fn main() {
     let kilda = opt("--kilda");
     let g3 = opt("--g3");
     let name = opt("--name").unwrap_or_else(|| "set".into());
+    let points = opt("--points");
+    let mut pts = String::from("sample\ttruth\tlpa_wgs\tlow95\thigh95\tkilda\tg3\n");
     let (mut ours, mut ki, mut gw) = (Cn::default(), Cn::default(), Cn::default());
     let mut gt: BTreeMap<(String, &str, &str), usize> = BTreeMap::new();
     let mut wrong = vec![];
@@ -189,14 +205,18 @@ fn main() {
         let Some(t) = truth.get(s) else { continue };
         both += 1;
         let tc = (t.copies[0] + t.copies[1]) as f64;
+        let mut pt: [String; 5] = Default::default();
         match table(&format!("{lpa}/{s}.tsv")) {
             None => ours.missing += 1,
             Some(d) => {
                 let g = |k: &str| d.get(k).and_then(|v| v.parse::<f64>().ok());
                 let cn = g("kiv2_copies").unwrap_or_else(|| die(&format!("{lpa}/{s}.tsv: kiv2_copies")));
                 ours.err.push(cn - tc);
+                pt[0] = format!("{cn:.2}");
                 if let (Some(lo), Some(hi)) = (g("kiv2_low95"), g("kiv2_high95")) {
                     ours.cover += (lo <= tc && tc <= hi) as usize;
+                    pt[1] = format!("{lo:.2}");
+                    pt[2] = format!("{hi:.2}");
                 }
                 if let Some(sm) = g("kiv2_smaller_allele") {
                     split_n += 1;
@@ -228,6 +248,7 @@ fn main() {
                 None => ki.missing += 1,
                 Some(d) => {
                     ki.err.push(d["KIV2_CN"].parse::<f64>().unwrap_or(f64::NAN) - tc);
+                    pt[3] = d["KIV2_CN"].clone();
                     // KILDA's carrier rule: one alternative 31-mer makes a carrier
                     for (rs, _) in ALT {
                         let Some(n) = t.alt[rs] else { continue };
@@ -241,9 +262,16 @@ fn main() {
         if let Some(g) = &g3 {
             match std::fs::read_to_string(format!("{g}/{s}.tsv")).ok().and_then(|t| t.split('\t').nth(3).and_then(|v| v.trim().parse::<f64>().ok())) {
                 None => gw.missing += 1,
-                Some(v) => gw.err.push(v - tc),
+                Some(v) => {
+                    gw.err.push(v - tc);
+                    pt[4] = format!("{v:.2}");
+                }
             }
         }
+        pts += &format!("{s}\t{tc}\t{}\n", pt.join("\t"));
+    }
+    if let Some(p) = &points {
+        std::fs::write(p, &pts).unwrap_or_else(|e| die(&format!("{p}: {e}")));
     }
     println!("# {name}: {} samples listed, {} with both haplotypes in the truth", samples.len(), both);
     println!("{}", ours.line("lpa-wgs KIV-2"));

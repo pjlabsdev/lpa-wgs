@@ -16,6 +16,14 @@ flate2 = "1.1.11"
 noodles = { version = "0.119", features = ["bam", "cram", "sam", "bgzf", "core", "fasta", "csi"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
+# only for `lpa-wgs-validate paper` (the report as PDF): cargo build --release --features paper
+typst = { version = "0.15.1", optional = true }
+typst-layout = { version = "0.15.1", optional = true }
+typst-pdf = { version = "0.15.1", optional = true }
+typst-svg = { version = "0.15.1", optional = true }
+
+[features]
+paper = ["dep:typst", "dep:typst-layout", "dep:typst-pdf", "dep:typst-svg"]
 
 [profile.release]
 opt-level = 3
