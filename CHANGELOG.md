@@ -59,4 +59,5 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   threads (4th argument for two FASTQ, default 4; one FASTQ uses 4) count the 31-mers; before,
   FASTQ ran in one thread. Result byte-identical for every thread number (223 samples, TSV
   identical to `validation/results`; test `reads::same_counts_for_every_thread_number`). Cloud,
-  0.7 GB gzip FASTQ pair: 22.1 s -> 11.3 s.
+  0.7 GB gzip FASTQ pair: 22.1 s -> 11.3 s. Mac M5, HG002 30x FASTQ pair: 655 s (1 thread) ->
+  263 s (4 threads, median of 3), same 37.94 copies; KILDA with 4 threads 2873 s.

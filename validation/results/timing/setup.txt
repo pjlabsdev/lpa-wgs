@@ -8,3 +8,6 @@ Nextflow (its start-up is not counted): BAM -> samtools collate|fastq (2686 s, 7
 this Mac (its memory brake: free+inactive under 9 GB). samtools 1.23.1, Python 3.14.0.
 lpa-wgs reads the LPA window and the unmapped reads of the BAM through the index (418 000 records);
 its FASTQ mode was single-threaded in 8512b6a. max RSS: largest single process.
+FASTQ with 4 threads (9eb1e6e): three runs back to back, 208/263/274 s; the later runs used more CPU time
+for the same work (fanless MacBook Air under sustained load), so the median is a sustained-load figure.
+Output byte-identical to the one-thread run apart from the sample name taken from the output prefix.
