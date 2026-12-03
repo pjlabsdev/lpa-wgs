@@ -1,4 +1,4 @@
-use lpawgs::{bamin, cn, db, errors, reads, runlog};
+use lpawgs::{bamin, cn, db, errors, mcp, reads, runlog};
 use serde_json::json;
 
 fn usage() -> ! {
@@ -6,7 +6,11 @@ fn usage() -> ! {
         "lpa-wgs {}
   lpa-wgs R1.fq.gz R2.fq.gz OUTPREFIX
   lpa-wgs READS.fq.gz|- OUTPREFIX   (one FASTQ: single-end, interleaved or standard input)
-  lpa-wgs INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM)]",
+  lpa-wgs INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM)]
+options: --trace rs10455872,kiv2,alleles   (details of these subjects in the run log)
+  lpa-wgs diag PREFIX     diagnostic package of a run (log and version, no reads)
+  lpa-wgs mcp             MCP server over stdio
+  lpa-wgs --version",
         env!("CARGO_PKG_VERSION")
     );
     errors::fail("LW-E001", "too few arguments or an unknown command")
@@ -28,44 +32,101 @@ fn is_aligned(p: &str) -> bool {
 
 fn main() {
     errors::install_panic_hook();
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.len() < 2 {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(|s| s.as_str()) {
+        Some("--version") | Some("-V") => {
+            println!("lpa-wgs {} ({})", env!("CARGO_PKG_VERSION"), option_env!("LPA_WGS_COMMIT").unwrap_or("unknown"));
+            return;
+        }
+        Some("mcp") => return mcp::run(),
+        Some("diag") => return runlog::diag(&args[1..]),
+        _ => {}
+    }
+    let mut trace: Vec<String> = std::env::var("LPA_TRACE").map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()).unwrap_or_default();
+    if let Some(i) = args.iter().position(|a| a == "--trace") {
+        let Some(v) = args.get(i + 1).cloned() else { usage() };
+        trace.extend(v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()));
+        args.drain(i..i + 2);
+    }
+    if args.len() < 2 || args.iter().any(|a| a.starts_with("--")) {
         usage();
     }
     let t0 = std::time::Instant::now();
+    let aligned = is_aligned(&args[0]);
+    let out = if aligned || args.len() == 2 { args[1].clone() } else { args[2].clone() };
+    // the run log starts before anything else, so that every error of the run is in it
+    if let Err(e) = runlog::start(&out) {
+        errors::fail("LW-E020", &format!("{out}.log.jsonl: {e}"));
+    }
+    runlog::set_trace(trace.clone());
+    let all: Vec<String> = std::iter::once("lpa-wgs".to_string()).chain(std::env::args().skip(1)).collect();
+    let (mode, inputs): (&str, Vec<&str>) = if aligned {
+        ("bam/cram", std::iter::once(args[0].as_str()).chain(args.get(3).map(|s| s.as_str())).collect())
+    } else if args.len() == 2 {
+        ("fastq single", vec![args[0].as_str()])
+    } else {
+        ("fastq pair", vec![args[0].as_str(), args[1].as_str()])
+    };
+    for (i, p) in inputs.iter().enumerate() {
+        if *p != "-" {
+            need(p, if aligned && i == 1 { "reference FASTA" } else { "input file" });
+        }
+    }
+    let threads: usize = if aligned { args.get(2).and_then(|t| t.parse().ok()).unwrap_or(4) } else { 1 };
+    let tp = runlog::secs();
     let db = db::Db::load();
-    let (counts, out, input_desc) = if is_aligned(&args[0]) {
+    let panel_s = runlog::secs() - tp;
+    let snp31: usize = db.snp_kmers.iter().map(|(r, _)| r.len()).sum();
+    runlog::header(
+        mode,
+        &all,
+        json!({"threads": threads, "trace": trace, "min_gq": cn::min_gq(), "genome_filter": db::genome_filter_on(), "allele_split": std::env::var("LPA_ALLELES").as_deref() != Ok("0")}),
+        inputs.iter().map(|p| if *p == "-" { json!({"name": "standard input"}) } else { runlog::file_info(p) }).collect(),
+        json!({"window": "GRCh38 chr6:160450000-160700000 (built in)", "built_seconds": (panel_s * 1000.0).round() / 1000.0, "kiv2_31mers": db.kiv2.len(), "norm_31mers": db.norm.len(), "snp_31mers": snp31, "allele_markers": db.markers.len(), "genome_filter_31mers_removed": db.filtered}),
+    );
+    runlog::begin("panel").end(json!({"kiv2_31mers": db.kiv2.len(), "norm_31mers": db.norm.len(), "snp_ref_31mers": snp31, "allele_markers": db.markers.len(), "removed_by_genome_filter": db.filtered}));
+    let step = runlog::begin("reads");
+    let (counts, input_desc) = if aligned {
         let p = &args[0];
-        need(p, "input file");
-        let out = args[1].clone();
-        let threads: usize = args.get(2).and_then(|t| t.parse().ok()).unwrap_or(4);
         let reference = args.get(3).map(|s| s.as_str());
         let mut col = reads::Collector::new(&db);
         let (recs, pairs, single) = bamin::stream(p, reference, threads, &mut col);
         eprintln!("[input] {p}: {recs} records, {pairs} pairs, {single} mates without partner");
-        (col.finish(), out, p.clone())
+        runlog::note("reads", &format!("{recs} records, {pairs} pairs, {single} mates without partner (not counted)"));
+        (col.finish(), p.clone())
     } else if args.len() == 2 {
-        if args[0] != "-" {
-            need(&args[0], "FASTQ");
-        }
         let c = reads::read_single(&db, &args[0]).unwrap_or_else(|(code, e)| errors::fail(code, &e));
-        (c, args[1].clone(), args[0].clone())
+        (c, args[0].clone())
     } else {
-        need(&args[0], "FASTQ R1");
-        need(&args[1], "FASTQ R2");
         let c = reads::read_fastq(&db, &args[0], &args[1]).unwrap_or_else(|(code, e)| errors::fail(code, &e));
-        (c, args[2].clone(), format!("{} {}", args[0], args[1]))
+        (c, format!("{} {}", args[0], args[1]))
     };
+    let h = counts.hits;
+    let panel_hits = h.kiv2 + h.norm + h.snp_ref + h.snp_alt;
+    step.end(json!({"read_pairs": counts.pairs, "reads": counts.reads, "31mers": counts.kmers,
+        "hit_kiv2": h.kiv2, "hit_norm": h.norm, "hit_snp_ref": h.snp_ref, "hit_snp_alt": h.snp_alt,
+        "no_panel_hit": counts.kmers - panel_hits, "hit_allele_marker": h.marker}));
+    let step = runlog::begin("copy_number");
     let Some(cnv) = cn::copy_number(&db, &counts) else {
         errors::fail("LW-E018", "no read covers the single-copy part of LPA")
     };
     if cnv.norm_depth < 2.0 {
         errors::fail("LW-E018", &format!("single-copy LPA 31-mer depth {:.2}: too low for a copy number", cnv.norm_depth));
     }
+    step.end(json!({"kiv2": cnv.kiv2}));
+    let step = runlog::begin("genotypes");
     let g = cn::genotypes(&counts);
+    step.end(json!({"variants": g.len(), "called": g.iter().filter(|x| x.call != "uncertain").count(), "uncertain": g.iter().filter(|x| x.call == "uncertain").count()}));
     // LPA_ALLELES=0: no allele split, output byte-identical to the version without it
     let alleles_on = std::env::var("LPA_ALLELES").as_deref() != Ok("0");
-    let split = if alleles_on { cn::allele_split(&cnv, &counts) } else { None };
+    let step = runlog::begin("alleles");
+    let split = if alleles_on {
+        cn::allele_split(&cnv, &counts)
+    } else {
+        runlog::decision("alleles", "KIV-2 alleles", "not split", "switched off with LPA_ALLELES=0", json!({}));
+        None
+    };
+    step.end(json!({"split": split.is_some()}));
     let sample = std::path::Path::new(&out).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let mut tsv = String::from("sample\tkiv2_copies\tkiv2_low95\tkiv2_high95\tnorm_depth");
     if alleles_on {
@@ -94,9 +155,11 @@ fn main() {
     if !alleles_on {
         j.as_object_mut().unwrap().shift_remove("kiv2_alleles");
     }
+    let step = runlog::begin("write");
     let w = |p: String, s: String| std::fs::write(&p, s).unwrap_or_else(|e| errors::fail("LW-E020", &format!("{p}: {e}")));
     w(format!("{out}.tsv"), tsv);
     w(format!("{out}.json"), serde_json::to_string_pretty(&j).unwrap() + "\n");
-    let _ = runlog::active();
+    step.end(json!({"files": 2}));
+    runlog::finish(true, vec![format!("{sample}.tsv"), format!("{sample}.json"), format!("{sample}.log.jsonl"), format!("{sample}.log.txt")]);
     eprintln!("[done] KIV-2 {:.2} ({:.1}-{:.1}) in {:.1} s", cnv.kiv2, cnv.low, cnv.high, t0.elapsed().as_secs_f64());
 }

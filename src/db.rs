@@ -47,6 +47,13 @@ pub struct Db {
     /// KIV-2 allele markers: 31-mers that cover nearly all KIV-2 copies of some haplotypes and
     /// are missing in others (from the development assemblies), for the split between the alleles
     pub markers: Vec<u64>,
+    /// distinct window 31-mers left out because they also occur elsewhere in GRCh38
+    pub filtered: usize,
+}
+
+/// LPA_GENOME_FILTER=0 keeps the 31-mers that also occur elsewhere in GRCh38
+pub fn genome_filter_on() -> bool {
+    std::env::var("LPA_GENOME_FILTER").as_deref() != Ok("0")
 }
 
 fn allele_markers() -> Vec<u64> {
@@ -100,7 +107,7 @@ pub fn window() -> Vec<u8> {
 /// from everywhere, so they are left out. LPA_GENOME_FILTER=0 keeps them (behaviour of 0.1).
 fn outside_kmers(window: &[u8]) -> ahash::AHashSet<u64> {
     let mut out = ahash::AHashSet::new();
-    if std::env::var("LPA_GENOME_FILTER").as_deref() == Ok("0") {
+    if !genome_filter_on() {
         return out;
     }
     let gz: &[u8] = include_bytes!("../data/grch38_outside_offsets.txt.gz");
@@ -157,7 +164,7 @@ impl Db {
             let keep: Vec<usize> = (0..r.len()).filter(|&j| at.get(&r[j]).map_or(0, |v| v.len()) == 1 && !at.contains_key(&a[j]) && !outside.contains(&r[j])).collect();
             snp_kmers.push((keep.iter().map(|&j| r[j]).collect(), keep.iter().map(|&j| a[j]).collect()));
         }
-        Db { window, kiv2, norm, norm_pos, snp_kmers, markers: allele_markers() }
+        Db { window, kiv2, norm, norm_pos, snp_kmers, markers: allele_markers(), filtered: outside.len() }
     }
 }
 

@@ -2,7 +2,7 @@
 lpa-wgs KIV-2	n 78	MAE 0.76	median error +0.05	within 1 58	within 2 74	max 3.8	CI95 covers 78/78
 KILDA KIV-2	n 78	MAE 3.59	median error -3.59	within 1 0	within 2 10	max 7.2
 Genome 3.x window	n 78	MAE 35.18	median error -34.66	within 1 0	within 2 0	max 48.4
-lpa-wgs allele split	39 of 78 split	smaller allele MAE 1.06	within 1 25	within 2 33	over 3 3
+lpa-wgs allele split	40 of 78 split	smaller allele MAE 1.13	within 1 25	within 2 35	over 3 4
 genotype	rs10455872	KILDA	right (carrier)	78
 genotype	rs10455872	lpa-wgs	right	78
 genotype	rs3798220	KILDA	right (carrier)	78

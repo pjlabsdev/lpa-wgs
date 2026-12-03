@@ -1,7 +1,9 @@
 //! KIV-2 copy number and genotypes of the LPA variants from the 31-mer counts.
 use crate::db::{Db, REF_KIV2, SNPS};
 use crate::reads::Counts;
+use crate::runlog;
 use serde::Serialize;
+use serde_json::json;
 
 #[derive(Serialize, Clone, Debug)]
 pub struct CopyNumber {
@@ -43,7 +45,21 @@ pub fn copy_number(db: &Db, c: &Counts) -> Option<CopyNumber> {
     let cv = sd / m;
     let half = 1.96 * cn * cv;
     let _ = REF_KIV2;
-    Some(CopyNumber { kiv2: cn, low: (cn - half).max(0.0), high: cn + half, norm_depth: nd, kiv2_depth: kd, block_cv: cv })
+    let r = CopyNumber { kiv2: cn, low: (cn - half).max(0.0), high: cn + half, norm_depth: nd, kiv2_depth: kd, block_cv: cv };
+    let zero = c.kiv2.iter().filter(|&&x| x == 0).count();
+    runlog::decision(
+        "copy_number",
+        "KIV-2",
+        &format!("{:.2} copies (95 % {:.2}-{:.2})", r.kiv2, r.low, r.high),
+        "2 x mean count of the KIV-2 31-mers / mean count of the single-copy LPA 31-mers; interval 1.96 x copies x spread of the 10-kb block depths",
+        json!({"kiv2_31mers": c.kiv2.len(), "kiv2_31mers_zero": zero, "kiv2_depth": kd, "norm_31mers": c.norm.len(), "norm_depth": nd,
+               "blocks_used": bm.len(), "blocks_below_2000_31mers": blocks.len() - bm.len(), "block_cv": cv}),
+    );
+    if runlog::traced("kiv2") {
+        let b: Vec<_> = blocks.iter().map(|(k, (s, n))| json!({"start": k * 10_000, "31mers": n, "mean": s / *n as f64, "used": *n >= 2000})).collect();
+        runlog::trace("kiv2", "depth of the 10-kb blocks of the single-copy LPA 31-mers", json!({"blocks": b}));
+    }
+    Some(r)
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -94,6 +110,21 @@ pub fn genotypes(c: &Counts) -> Vec<Genotype> {
             let second = (0..3).filter(|&i| i != best).map(|i| l[i]).fold(f64::NEG_INFINITY, f64::max);
             let q = 10.0 * (l[best] - second) / std::f64::consts::LN_10;
             let call = if nr + na < 1.0 || q < min_gq() { "uncertain".to_string() } else { ["0/0", "0/1", "1/1"][best].to_string() };
+            let reason = if nr + na < 1.0 {
+                "no 31-mer of the variant was seen".to_string()
+            } else if q < min_gq() {
+                format!("quality {q:.1} below LPA_MIN_GQ {}", min_gq())
+            } else {
+                format!("{} fits best, quality {q:.1} (log10 likelihood ahead of the next genotype)", ["0/0", "0/1", "1/1"][best])
+            };
+            runlog::decision(
+                "genotype",
+                s.id,
+                &call,
+                &reason,
+                json!({"ref_median": rd, "alt_median": ad, "ref_31mers": r.len(), "loglik_0/0": l[0], "loglik_0/1": l[1], "loglik_1/1": l[2], "error_rate": e, "min_gq": min_gq()}),
+            );
+            runlog::trace(s.id, "count of each reference and alternative 31-mer over the variant", json!({"ref": r, "alt": a}));
             Genotype {
                 id: s.id.into(),
                 pos_grch38: s.pos,
@@ -130,6 +161,13 @@ pub fn allele_split(cn: &CopyNumber, c: &Counts) -> Option<AlleleSplit> {
         return None;
     }
     let f: Vec<f64> = c.markers.iter().map(|&x| x as f64 / cn.kiv2_depth).filter(|&x| x > 0.08 && x < 0.92).collect();
+    if runlog::traced("alleles") {
+        let mut h = vec![0u32; 50];
+        for x in c.markers.iter().map(|&x| x as f64 / cn.kiv2_depth) {
+            h[((x * 50.0) as usize).min(49)] += 1;
+        }
+        runlog::trace("alleles", "markers per fraction bin of width 0.02 (count / KIV-2 31-mer depth)", json!({"histogram": h}));
+    }
     let near = |p: f64| f.iter().filter(|&&x| (x - p).abs() < W).count() as u32;
     let mut best: Option<(u32, f64)> = None;
     for i in 8..=50 {
@@ -142,12 +180,21 @@ pub fn allele_split(cn: &CopyNumber, c: &Counts) -> Option<AlleleSplit> {
     }
     let (sc, p) = best?;
     if sc < MIN {
+        runlog::decision("alleles", "KIV-2 alleles", "not split", &format!("best split {p:.2} has {sc} markers in its weaker peak, fewer than {MIN}"), json!({"markers": c.markers.len(), "markers_between_0.08_and_0.92": f.len(), "best_p": p, "support": sc, "min_support": MIN}));
         return None;
     }
     // refine: mean fraction of the markers in both peaks
     let v: Vec<f64> = f.iter().filter_map(|&x| if (x - p).abs() < W { Some(x) } else if p < 0.5 - W && (x - (1.0 - p)).abs() < W { Some(1.0 - x) } else { None }).collect();
     let q = v.iter().sum::<f64>() / v.len() as f64;
-    Some(AlleleSplit { smaller: q * cn.kiv2, larger: (1.0 - q) * cn.kiv2, support: sc })
+    let a = AlleleSplit { smaller: q * cn.kiv2, larger: (1.0 - q) * cn.kiv2, support: sc };
+    runlog::decision(
+        "alleles",
+        "KIV-2 alleles",
+        &format!("{:.1} + {:.1} copies", a.smaller, a.larger),
+        &format!("markers pile up at fraction {q:.3} and {:.3} of the KIV-2 depth ({sc} in the weaker peak, at least {MIN} needed)", 1.0 - q),
+        json!({"markers": c.markers.len(), "markers_between_0.08_and_0.92": f.len(), "grid_p": p, "refined_p": q, "support": sc, "min_support": MIN, "peak_markers": v.len()}),
+    );
+    Some(a)
 }
 
 #[cfg(test)]

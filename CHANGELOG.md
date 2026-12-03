@@ -19,7 +19,7 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   truth 25; KILDA 22.79.
 - KIV-2 copies per allele from 580 allele marker 31-mers of the development assemblies
   (LPA_ALLELES=0 turns it off; the output is then byte-identical to the version without it).
-  Check set: 61 of 145 split, smaller allele mean absolute error 1.21 copies.
+  Check set: 63 of 145 split, smaller allele mean absolute error 1.07 copies, 56 within 2.
 - Input: two FASTQ files, one FASTQ (single-end, interleaved or standard input), BAM or CRAM
   (GRCh38 or GRCh37; LPA window and unmapped reads).
 - `lpa-wgs-validate`: builds the truth from the assembly regions (`truth`) and measures lpa-wgs,

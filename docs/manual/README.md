@@ -1,0 +1,17 @@
+# lpa-wgs manual
+
+lpa-wgs reads whole-genome sequencing reads and reports the LPA KIV-2 copy number, the copies of
+each allele where they can be told apart, and the genotypes of rs10455872, rs3798220 and
+rs41272114. Research use only.
+
+| Page | Content |
+|---|---|
+| [run](run.md) | command line, inputs, threads, trace |
+| [method](method.md) | how the numbers are computed |
+| [output](output.md) | PREFIX.tsv and PREFIX.json (schema genome.lpa.v1) |
+| [log](log.md) | run log PREFIX.log.jsonl / .log.txt (schema genome.log.v1) |
+| [mcp](mcp.md) | MCP server for agents (`lpa-wgs mcp`) |
+| [diag](diag.md) | diagnostic package (`lpa-wgs diag`) |
+| [switches](switches.md) | environment variables |
+| [errors](errors.md) | error codes |
+| [validate](validate.md) | `lpa-wgs-validate`: truth and accuracy |

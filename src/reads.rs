@@ -13,6 +13,57 @@ pub struct Counts {
     pub snp: Vec<(Vec<u32>, Vec<u32>)>,
     /// counts of the KIV-2 allele markers
     pub markers: Vec<u32>,
+    /// reads and 31-mers seen, and 31-mers that hit a KIV-2, normalisation, SNP reference, SNP
+    /// alternative or allele-marker 31-mer (for the run log; a marker can also be a KIV-2 31-mer)
+    pub reads: u64,
+    pub kmers: u64,
+    pub hits: Hits,
+}
+
+#[derive(Default, Clone, Copy, Debug, serde::Serialize)]
+pub struct Hits {
+    pub kiv2: u64,
+    pub norm: u64,
+    pub snp_ref: u64,
+    pub snp_alt: u64,
+    pub marker: u64,
+}
+
+/// bytes of the input files read so far, for the progress events
+static READ_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+struct Counting<R>(R);
+
+impl<R: Read> Read for Counting<R> {
+    fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.0.read(b)?;
+        READ_BYTES.fetch_add(n as u64, std::sync::atomic::Ordering::Relaxed);
+        Ok(n)
+    }
+}
+
+/// progress event every 2 million pairs: bytes read of the input files against their size
+struct Progress {
+    total: u64,
+    since: f64,
+}
+
+impl Progress {
+    fn new(paths: &[&str]) -> Progress {
+        let total = paths.iter().filter(|p| **p != "-").filter_map(|p| std::fs::metadata(p).ok()).map(|m| m.len()).sum();
+        Progress { total, since: crate::runlog::secs() }
+    }
+    fn tick(&self, pairs: u64) {
+        if pairs % 2_000_000 == 0 && pairs > 0 {
+            let done = READ_BYTES.load(std::sync::atomic::Ordering::Relaxed);
+            if self.total > 0 {
+                crate::runlog::progress("reads", (done >> 20) as usize, (self.total >> 20).max(1) as usize, self.since);
+            } else {
+                crate::runlog::note("reads", &format!("{pairs} read pairs so far"));
+            }
+            eprintln!("[reads] {pairs} pairs");
+        }
+    }
 }
 
 type Fail = (&'static str, String);
@@ -55,23 +106,38 @@ impl Collector {
             at.entry(k).or_insert((Slot::None, NO_MARKER)).1 = i as u32;
         }
         let snp = db.snp_kmers.iter().map(|(r, a)| (vec![0; r.len()], vec![0; a.len()])).collect();
-        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, markers: vec![0; db.markers.len()] } }
+        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, markers: vec![0; db.markers.len()], reads: 0, kmers: 0, hits: Hits::default() } }
     }
 
     fn read(&mut self, s: &[u8]) {
         let c = &mut self.c;
         let at = &self.at;
+        c.reads += 1;
         kmers(s, |_, k| {
+            c.kmers += 1;
             let Some(&(slot, m)) = at.get(&k) else { return };
             match slot {
-                Slot::Kiv2(i) => c.kiv2[i as usize] += 1,
-                Slot::Norm(i) => c.norm[i as usize] += 1,
-                Slot::SnpRef(s, j) => c.snp[s as usize].0[j as usize] += 1,
-                Slot::SnpAlt(s, j) => c.snp[s as usize].1[j as usize] += 1,
+                Slot::Kiv2(i) => {
+                    c.kiv2[i as usize] += 1;
+                    c.hits.kiv2 += 1
+                }
+                Slot::Norm(i) => {
+                    c.norm[i as usize] += 1;
+                    c.hits.norm += 1
+                }
+                Slot::SnpRef(s, j) => {
+                    c.snp[s as usize].0[j as usize] += 1;
+                    c.hits.snp_ref += 1
+                }
+                Slot::SnpAlt(s, j) => {
+                    c.snp[s as usize].1[j as usize] += 1;
+                    c.hits.snp_alt += 1
+                }
                 Slot::None => {}
             }
             if m != NO_MARKER {
                 c.markers[m as usize] += 1;
+                c.hits.marker += 1;
             }
         });
     }
@@ -90,7 +156,7 @@ impl Collector {
 
 fn open(path: &str) -> Result<Box<dyn BufRead>, Fail> {
     if path == "-" {
-        return Ok(Box::new(BufReader::with_capacity(1 << 20, std::io::stdin())));
+        return Ok(Box::new(BufReader::with_capacity(1 << 20, Counting(std::io::stdin()))));
     }
     let io = |e: std::io::Error| (if e.kind() == std::io::ErrorKind::NotFound { "LW-E010" } else { "LW-E015" }, format!("{path}: {e}"));
     let mut f = std::fs::File::open(path).map_err(io)?;
@@ -99,9 +165,9 @@ fn open(path: &str) -> Result<Box<dyn BufRead>, Fail> {
     drop(f);
     let f = std::fs::File::open(path).map_err(io)?;
     if n == 2 && magic == [0x1f, 0x8b] {
-        Ok(Box::new(BufReader::with_capacity(1 << 20, flate2::read::MultiGzDecoder::new(BufReader::with_capacity(1 << 20, f)))))
+        Ok(Box::new(BufReader::with_capacity(1 << 20, flate2::read::MultiGzDecoder::new(BufReader::with_capacity(1 << 20, Counting(f))))))
     } else {
-        Ok(Box::new(BufReader::with_capacity(1 << 20, f)))
+        Ok(Box::new(BufReader::with_capacity(1 << 20, Counting(f))))
     }
 }
 
@@ -133,6 +199,7 @@ fn qname(h: &str) -> String {
 /// all pairs of two FASTQ files
 pub fn read_fastq(db: &Db, r1: &str, r2: &str) -> Result<Counts, Fail> {
     let mut col = Collector::new(db);
+    let prog = Progress::new(&[r1, r2]);
     let mut a = open(r1)?;
     let mut b = open(r2)?;
     let (mut x, mut y): ([String; 4], [String; 4]) = Default::default();
@@ -150,6 +217,7 @@ pub fn read_fastq(db: &Db, r1: &str, r2: &str) -> Result<Counts, Fail> {
             return Err(("LW-E016", format!("{r1} and {r2} are not in the same order: read {} is {n1} in R1 and {n2} in R2", col.c.pairs + 1)));
         }
         col.add(&n1, x[1].as_bytes(), x[3].as_bytes(), y[1].as_bytes(), y[3].as_bytes());
+        prog.tick(col.c.pairs);
     }
     Ok(col.finish())
 }
@@ -158,12 +226,16 @@ pub fn read_fastq(db: &Db, r1: &str, r2: &str) -> Result<Counts, Fail> {
 /// counts do not need the pairing, so this gives the same counts as the two files of a pair
 pub fn read_single(db: &Db, path: &str) -> Result<Counts, Fail> {
     let mut col = Collector::new(db);
+    let prog = Progress::new(&[path]);
     let mut a = open(path)?;
     let mut x: [String; 4] = Default::default();
     let mut n: u64 = 0;
     while next_rec(&mut *a, &mut x).map_err(|(c, e)| (c, format!("{path}: {e}")))? {
         col.read(x[1].as_bytes());
         n += 1;
+        if n % 2 == 0 {
+            prog.tick(n / 2);
+        }
     }
     col.c.pairs = n / 2;
     Ok(col.finish())

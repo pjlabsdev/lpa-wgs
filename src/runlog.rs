@@ -20,7 +20,7 @@ struct Sink {
 
 static SINK: Mutex<Option<Sink>> = Mutex::new(None);
 static T0: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-/// genes followed in detail (LPA_TRACE=KIR2DL1,KIR3DL2 or --trace KIR2DL1)
+/// subjects followed in detail (LPA_TRACE=rs10455872,kiv2 or --trace alleles)
 static TRACE: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
 
 pub fn secs() -> f64 {
@@ -87,10 +87,10 @@ pub fn decision(step: &str, subject: &str, what: &str, reason: &str, values: Val
     emit("decision", json!({"step": step, "subject": subject, "decision": what, "reason": reason, "values": values}), &format!("{step} {subject}: {what} ({reason})"));
 }
 
-/// detail for a traced gene only
-pub fn trace(gene: &str, what: &str, values: Value) {
-    if traced(gene) {
-        emit("trace", json!({"gene": gene, "what": what, "values": values}), &format!("{gene} {what} {values}"));
+/// detail for a traced subject only
+pub fn trace(subject: &str, what: &str, values: Value) {
+    if traced(subject) {
+        emit("trace", json!({"subject": subject, "what": what, "values": values}), &format!("{subject} {what} {values}"));
     }
 }
 
@@ -179,37 +179,12 @@ pub fn file_info(p: &str) -> Value {
 
 /// every switch the program reads, with its default; the header lists them all and which are set
 pub const KNOBS: &[(&str, &str)] = &[
-    ("LPA_RECRUIT_MIN", "20 (31-mers a mate must share with a KIR allele)"),
-    ("LPA_INTRON_W", "0.03 (weight of edits outside the exons)"),
-    ("LPA_INTRON_CHECK", "0.125 (second fit with this intron weight; certain only where both agree)"),
-    ("LPA_FLOOR", "1 (background of a pair, in edits)"),
-    ("LPA_MARGIN", "7 (log-likelihood margin for alleles not ruled out)"),
-    ("LPA_PAIR", "on (joint search over two copies of a gene)"),
-    ("LPA_LEN", "on (pair probability divided by the allele length)"),
-    ("LPA_PAIR_CERT", "on (other allele pairs within the margin count as not ruled out)"),
-    ("LPA_CERT_EXON", "on (the margin is measured on exon edits alone)"),
-    ("LPA_PAIR_CLASS", "on (pair search for certainty: one candidate per set of equal exons)"),
-    ("LPA_PARTIAL_CERT", "off (1: a call of an entry without all exons can be certain)"),
-    ("LPA_NOVEL", "on (0: no check for new coding sites)"),
-    ("LPA_NOVEL_SHARE", "0.25"),
-    ("LPA_NOVEL_DEPTH", "8 (reads that must cover a position for a new site)"),
-    ("LPA_NOVEL_NM", "3 (differences a read may have to count for a new site)"),
-    ("LPA_NOVEL_GAP", "20 (alignment score a pair must be better on its gene than on another)"),
-    ("LPA_NOVEL_DEBUG", "none (debugging)"),
-    ("LPA_NOVEL_SPREAD", "on (0: a new site caps only the copy it was seen on)"),
-    ("LPA_NOVEL_CALLED", "on (0: a site counts also when another called allele of the gene has that base)"),
-    ("LPA_NOVEL_EDGE", "on (0: a read that runs over the end of the sequence does not count for a new site)"),
-    ("LPA_NOVEL_SHARED", "on (0: pairs that fit alleles of two genes equally never count for a new site)"),
-    ("LPA_NOVEL_SHARED_OWN", "on (0: a site from shared pairs stays on every gene the pairs fit)"),
-    ("LPA_NOVEL_OWN_DEPTH", "0 (own reads with the known base that clear a gene of a shared site)"),
-    ("LPA_NOVEL_SUPPORT", "on (0: no check that reads carry the bases only the called allele has)"),
-    ("LPA_NOVEL_SUPPORT_MIN", "2 (positions without a read that make a called allele uncertain)"),
-    ("LPA_FILL_INTRONS", "on (build-db; 0: no completed sequences for entries that lack introns)"),
-    ("LPA_TRACE", "none"),
-    ("LPA_FORCE", "none (debugging)"),
-    ("LPA_DEBUG", "none (debugging)"),
-    ("LPA_DUMP", "none (debugging)"),
-    ("LPA_IO_RETRIES", "6"),
+    ("LPA_GENOME_FILTER", "on (0: keep the 31-mers that also occur elsewhere in GRCh38)"),
+    ("LPA_ALLELES", "on (0: no split of the KIV-2 copies between the alleles; output as before the split)"),
+    ("LPA_MIN_GQ", "20 (genotype quality needed for a call, else uncertain)"),
+    ("LPA_TRACE", "none (subjects followed in detail: rs10455872, rs3798220, rs41272114, kiv2, alleles)"),
+    ("LPA_IO_RETRIES", "6 (retries of a failed read of a BAM/CRAM)"),
+    ("LPA_TEST_IO_FAULT", "none (testing: one I/O fault after N records)"),
 ];
 
 /// header of a run: tool, version, commit, platform, command, parameters, inputs, reference
@@ -293,14 +268,14 @@ mod tests {
 
     #[test]
     fn log_lines_and_tar() {
-        let d = std::env::temp_dir().join(format!("kirwgs_log_{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("lpawgs_log_{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         let pre = d.join("s").to_string_lossy().into_owned();
         start(&pre).unwrap();
         header("test", &["x".into()], json!({"threads": 1}), vec![file_info(&format!("{pre}.log.txt"))], json!({}));
         let s = begin("panel");
         s.end(json!({"pairs_in": 3, "kept": 2, "dropped_no_kmer": 1}));
-        decision("typing", "KIR2DL1 copy 1", "five digits", "an allele with another seventh digit within the margin", json!({"margin": 7.0}));
+        decision("genotype", "rs10455872", "0/1", "0/1 fits best", json!({"min_gq": 20.0}));
         error("LW-E099", "test");
         finish(true, vec![]);
         let j = std::fs::read_to_string(format!("{pre}.log.jsonl")).unwrap();

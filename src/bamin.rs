@@ -156,6 +156,7 @@ pub fn stream(path: &str, reference: Option<&str>, threads: usize, col: &mut Col
                 }
                 let wait = backoff(attempt);
                 eprintln!("[input] {path}: I/O error after {} records: {e}; retry {attempt}/{tries} in {wait}s", p.records);
+                crate::runlog::warn("reads", &format!("I/O error after {} records: {e}; retry {attempt}/{tries} in {wait}s", p.records));
                 std::thread::sleep(std::time::Duration::from_secs(wait));
             }
         }
