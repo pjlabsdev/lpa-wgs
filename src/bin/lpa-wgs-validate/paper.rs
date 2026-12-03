@@ -438,7 +438,8 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
     v.insert("table_cn".into(), cn_table(&tab));
     let check_points = points(&format!("{res}/check_points.tsv"));
     let dev_points = points(&format!("{res}/dev_points.tsv"));
-    let unseen_points = points(&format!("{res}/unseen_points.tsv"));
+    // a draft before the unseen set is measured has no unseen points: the box plot then has no such row
+    let unseen_points = if unseen { points(&format!("{res}/unseen_points.tsv")) } else { vec![] };
     Data { v, check_points, dev_points, unseen_points, depth }
 }
 
@@ -474,7 +475,7 @@ pub fn main(a: &[&str]) {
         ("fig1.svg".to_string(), fig_schema().into_bytes()),
         ("fig2.svg".to_string(), fig_scatter(&d.check_points, &format!("KIV-2 copies, estimate against truth, {n} check samples (30x)")).into_bytes()),
         ("fig3.svg".to_string(), fig_depth(&d.depth, &format!("Error by sequencing depth, {n} check samples")).into_bytes()),
-        ("fig4.svg".to_string(), fig_box(&[("development", &d.dev_points), ("check", &d.check_points), ("unseen", &d.unseen_points)], "Error of the KIV-2 copy number per sample (30x)").into_bytes()),
+        ("fig4.svg".to_string(), fig_box(&[("development", &d.dev_points[..]), ("check", &d.check_points[..]), ("unseen", &d.unseen_points[..])].into_iter().filter(|(_, p)| !p.is_empty()).collect::<Vec<_>>(), "Error of the KIV-2 copy number per sample (30x)").into_bytes()),
     ];
     let (pdf, pages) = pdf_bytes(&src, &figs);
     if let Some(p) = html {

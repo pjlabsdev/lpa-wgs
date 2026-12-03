@@ -17,6 +17,9 @@ fn page_with_details_tab_figures_and_switches_without_script() {
     assert_eq!(j["schema"], "genome.lpa.v1");
     let det: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{p}.details.json")).unwrap()).unwrap();
     assert_eq!(det["schema"], "genome.lpa.details.v1");
+    // every KIV-2 31-mer of the panel is in the profile along the repeat, none before its origin
+    let in_profile: u64 = det["kiv2_profile"]["bins"].as_array().unwrap().iter().map(|b| b["kmers"].as_u64().unwrap()).sum();
+    assert_eq!(in_profile, det["reads"]["kiv2_31mers"].as_u64().unwrap());
     assert_eq!(det["map"]["kiv2_copies_grch38"].as_array().unwrap().len(), 6, "six KIV-2 copies of GRCh38");
     assert!(det["blocks"].as_array().unwrap().len() >= 10);
     assert_eq!(det["alleles"]["histogram"].as_array().unwrap().len(), 50);

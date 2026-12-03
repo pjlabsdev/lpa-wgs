@@ -35,26 +35,25 @@ fn r3(x: f64) -> f64 {
 
 /// everything the page shows beyond PREFIX.json, from the counts of this run
 pub fn build(db: &Db, c: &Counts, cn: &CopyNumber, split: Option<&AlleleSplit>, alleles_on: bool) -> Value {
-    // where the six KIV-2 copies of GRCh38 start: the six places of one KIV-2 31-mer
-    let mut starts = vec![];
-    if let Some(&k0) = db.kiv2.first() {
-        kmers(&db.window, |i, k| if k == k0 { starts.push(i) });
-    }
+    // every place of every KIV-2 31-mer in the window (db.kiv2 is sorted by value, not by place)
+    let idx: ahash::AHashMap<u64, usize> = db.kiv2.iter().enumerate().map(|(i, &k)| (k, i)).collect();
+    let mut places: Vec<Vec<usize>> = vec![vec![]; db.kiv2.len()];
+    kmers(&db.window, |i, k| {
+        if let Some(&j) = idx.get(&k) {
+            places[j].push(i);
+        }
+    });
+    // where the KIV-2 copies of GRCh38 start: the places of the 31-mer that is in the most copies
+    // and, among those, comes first; so no 31-mer of the panel lies before the first start
+    let most = places.iter().map(|p| p.len()).max().unwrap_or(0);
+    let starts: Vec<usize> = places.iter().filter(|p| p.len() == most && most > 0).min_by_key(|p| p[0]).cloned().unwrap_or_default();
     let unit = if starts.len() >= 2 { (starts[starts.len() - 1] - starts[0]) / (starts.len() - 1) } else { 5_500 };
 
     // KIV-2 profile: copies estimated by each KIV-2 31-mer (2 x count / single-copy depth), as the
-    // median per bin of its first place in the first copy; flat when every part of the repeat is
-    // present in every copy
-    let idx: ahash::AHashMap<u64, usize> = db.kiv2.iter().enumerate().map(|(i, &k)| (k, i)).collect();
-    let mut first = vec![usize::MAX; db.kiv2.len()];
-    kmers(&db.window, |i, k| {
-        if let Some(&j) = idx.get(&k) {
-            if first[j] == usize::MAX {
-                first[j] = i;
-            }
-        }
-    });
-    let s0 = starts.first().copied().unwrap_or(0);
+    // median per bin of its first place along the repeat unit, counted from the first 31-mer of
+    // the panel; flat when every part of the repeat is present in every copy
+    let first: Vec<usize> = places.iter().map(|p| p.first().copied().unwrap_or(usize::MAX)).collect();
+    let s0 = first.iter().copied().min().filter(|&p| p != usize::MAX).unwrap_or(0);
     let nb = unit.div_ceil(PROFILE_BIN);
     let mut bins: Vec<Vec<f64>> = vec![vec![]; nb];
     for (j, &p) in first.iter().enumerate() {
