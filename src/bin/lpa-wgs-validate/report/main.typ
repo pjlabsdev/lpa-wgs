@@ -32,7 +32,7 @@
 
 #v(0.6em)
 #block(fill: rgb("#F6F6F4"), inset: 9pt, radius: 2pt, width: 100%)[
-*Summary.* The plasma level of lipoprotein(a) is largely set by the gene _LPA_: by the number of kringle IV type 2 (KIV-2) repeats, which sets the size of apolipoprotein(a), and by a few variants. The KIV-2 repeats are 5.5 kb long and nearly identical, so short reads cannot be placed among them. _lpa-wgs_ is a single Rust program that reads paired FASTQ, BAM or CRAM and estimates the KIV-2 copy number from the depth of 2737 31-mers that occur in every KIV-2 copy, against the depth of single-copy 31-mers of _LPA_; it adds a 95 % interval, a split between the two alleles where the reads allow it, and the genotypes of rs10455872, rs3798220 and rs41272114. It was measured against haplotype-resolved assemblies of the Human Pangenome Reference Consortium. On «chk_n» check samples the mean absolute error was «chk_mae» copies, against «chk_k_mae» for KILDA and «chk_g3_mae» for a depth-window ratio; the interval covered the truth in «chk_ci» of «chk_n», and none of «chk_gt_n» genotypes was wrong.
+*Summary.* The plasma level of lipoprotein(a) is largely set by the gene _LPA_: by the number of kringle IV type 2 (KIV-2) repeats, which sets the size of apolipoprotein(a), and by a few variants. The KIV-2 repeats are 5.5 kb long and nearly identical, so short reads cannot be placed among them. _lpa-wgs_ is a single Rust program that reads paired FASTQ, BAM or CRAM and estimates the KIV-2 copy number from the depth of 2737 31-mers that occur in every KIV-2 copy, against the depth of single-copy 31-mers of _LPA_; it adds a 95 % interval, a split between the two alleles where the reads allow it, and the genotypes of rs10455872, rs3798220 and rs41272114. It was measured against haplotype-resolved assemblies of the Human Pangenome Reference Consortium. On «chk_n» check samples the mean absolute error was «chk_mae» copies, against «chk_k_mae» for KILDA and «chk_g3_mae» for a depth-window ratio; the interval covered the truth in «chk_ci» of «chk_n», and none of «chk_gt_n» genotypes was wrong.«unseen_sum»
 
 *Availability.* Source code, the validation program and all result tables are available under the MIT licence at https://github.com/pjlabsdev/lpa-wgs.
 ]
@@ -40,7 +40,7 @@
 #block(stroke: (left: 2pt + rgb("#a88600")), inset: (left: 8pt, y: 4pt))[
 *Highlights*
 - One program without external tools at run time: FASTQ, BAM or CRAM on GRCh38 or GRCh37 in; KIV-2 copies with an interval and three Lp(a) variants out.
-- KIV-2 copy number within one copy for «chk_w1» of «chk_n» check genomes; mean error «chk_mae» copies against «chk_k_mae» for KILDA.
+- KIV-2 copy number within one copy for «chk_w1» of «chk_n» check genomes; mean error «chk_mae» copies against «chk_k_mae» for KILDA.«unseen_hl»
 - Accuracy holds at lower depth: «x5_mae» copies at 5×.
 - No wrong genotype at any depth; uncertain genotypes are marked, not guessed.
 - Research use only.

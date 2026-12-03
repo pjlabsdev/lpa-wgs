@@ -10,8 +10,8 @@ the blood.
 - **Input:** paired FASTQ, one FASTQ (single-end, interleaved or standard input), or an indexed
   BAM/CRAM on GRCh38 or GRCh37 (only the LPA window of chromosome 6 and the unmapped reads are
   read). All give the same result.
-- **KIV-2 copies:** mean depth of the 2741 31-mers that occur exactly six times in the KIV-2 block of
-  GRCh38, relative to the single-copy part of LPA, with an interval from the depth spread between
+- **KIV-2 copies:** mean depth of the 2737 31-mers that occur exactly six times in the KIV-2 block of
+  GRCh38 and nowhere else, relative to the single-copy part of LPA, with an interval from the depth spread between
   10 kb blocks.
 - **Alleles:** 580 31-mers that only part of the KIV-2 alleles carry; two peaks at p and 1−p give
   the split.
@@ -61,8 +61,31 @@ Fewer reads (`validation/results/depth`, the same pairs dropped for both tools):
 At 5x lpa-wgs reports 250 of 435 genotypes as uncertain (quality below 20) rather than guessing
 (10x: 35); none of its genotypes was wrong at any depth.
 
-The unseen set (57 HGSVC3 genomes) is measured once with the frozen version before the first
-release.
+Unseen set (`validation/results/unseen.txt`): 57 genomes of the Human Genome Structural Variation
+Consortium (HGSVC3) that are in no other set, measured once with the frozen version (tag
+`unseen-frozen-1`) and not looked at before.
+
+| 57 unseen samples | lpa-wgs | KILDA | Genome 3.x window |
+|---|---|---|---|
+| mean absolute error | 0.75 | 3.75 | 35.38 |
+| median error | −0.21 | −3.83 | −34.56 |
+| within 1 copy | 42 | 0 | 0 |
+| within 2 copies | 55 | 6 | 0 |
+| 95 % interval covers the truth | 56 | (none given) | (none given) |
+
+Genotypes on the unseen set: 170 right, none wrong (one with unknown truth). Other inputs: three
+GRCh37 alignments (`grch37.txt`, mean error 0.89) and two whole 30x genomes (`wholegenome.txt`,
+0.14; KILDA 1.95).
+
+## Run time
+
+MacBook Air (Apple M5, 16 GB), HG002 at 30x (truth 38 copies), `validation/results/timing`:
+
+| | lpa-wgs | KILDA as in Genome 3.x |
+|---|---|---|
+| BAM, 4 threads | 0.43 s, 58 MB | 5683 s, 7.3 GB |
+| FASTQ pair, 4 threads | 263 s, 57 MB | 2873 s, 824 MB |
+| KIV-2 copies | 38.2 (BAM), 37.9 (FASTQ) | 33.9 |
 
 ## Start
 

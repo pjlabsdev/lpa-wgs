@@ -6,6 +6,15 @@ First version. Measured against haplotype-resolved assemblies (HPRC release 2) o
 the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
 `lpa-wgs-validate` (`validation/results`).
 
+- Release workflow `.github/workflows/release.yml`: packages for macOS (arm64 + x86_64), Linux and
+  Windows with the start files, attached to each published release under fixed names, as the start
+  file's update check expects.
+- Report `docs/paper/lpa-wgs-report.pdf` and `.html` in the repository, rebuilt by
+  `lpa-wgs-validate paper`; CI rebuilds it and requires the same file, and also recomputes the
+  unseen, GRCh37 and whole-genome tables.
+- Test `tests/readme.rs`: the copy-number tables in the README must equal `validation/results`.
+- Fixed: the method text of the result page and of `PREFIX.report.json` named 2741 KIV-2 31-mers;
+  after the genome filter there are 2737 (the count did not change, only the text).
 - Unseen set, measured once with the frozen version (tag `unseen-frozen-1`): 57 HGSVC3 samples,
   KIV-2 mean absolute error 0.75 copies (KILDA 3.75, Genome 3.x window 35.38), interval covers
   56 of 57, genotypes 170 right and 0 wrong (`validation/results/unseen.txt`).
