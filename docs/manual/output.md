@@ -5,7 +5,8 @@
 One header line and one line per sample: `sample`, `kiv2_copies`, `kiv2_low95`, `kiv2_high95`,
 `norm_depth`, `kiv2_smaller_allele`, `kiv2_larger_allele` (NA when the copies cannot be split; both
 columns are missing with `LPA_ALLELES=0`), then per variant `rsID` (0/0, 0/1, 1/1 or uncertain),
-`rsID_ref`, `rsID_alt` (median 31-mer counts) and `rsID_gq` (quality).
+`rsID_ref`, `rsID_alt` (reads whose 31-mers at the site are mostly reference or alternative;
+with `LPA_GT_READS=0` the median 31-mer counts) and `rsID_gq` (quality).
 
 ## PREFIX.json (schema genome.lpa.v1)
 

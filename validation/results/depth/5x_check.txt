@@ -4,13 +4,13 @@ KILDA KIV-2	n 145	MAE 3.57	median error -3.22	within 1 12	within 2 26	max 8.6
 lpa-wgs allele split	63 of 145 split	smaller allele MAE 1.60	within 1 21	within 2 44	over 3 9
 genotype	rs10455872	KILDA	right (carrier)	143
 genotype	rs10455872	KILDA	wrong (carrier)	1
-genotype	rs10455872	lpa-wgs	right	48
+genotype	rs10455872	lpa-wgs	right	76
 genotype	rs10455872	lpa-wgs	truth unknown	1
-genotype	rs10455872	lpa-wgs	uncertain	96
+genotype	rs10455872	lpa-wgs	uncertain	68
 genotype	rs3798220	KILDA	right (carrier)	145
-genotype	rs3798220	lpa-wgs	right	36
-genotype	rs3798220	lpa-wgs	uncertain	109
+genotype	rs3798220	lpa-wgs	right	54
+genotype	rs3798220	lpa-wgs	uncertain	91
 genotype	rs41272114	KILDA	right (carrier)	144
 genotype	rs41272114	KILDA	wrong (carrier)	1
-genotype	rs41272114	lpa-wgs	right	26
-genotype	rs41272114	lpa-wgs	uncertain	119
+genotype	rs41272114	lpa-wgs	right	54
+genotype	rs41272114	lpa-wgs	uncertain	91

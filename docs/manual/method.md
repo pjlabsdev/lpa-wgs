@@ -21,7 +21,9 @@ both including 31-mers with count 0. The 95 % interval is copies x (1 +- 1.96 x 
 spread of the mean depth between 10-kb blocks of the single-copy part (blocks with at least 2000
 31-mers): no depth ratio can be known better than these blocks agree.
 
-**Genotypes**: median count of the reference and the alternative 31-mers; binomial likelihood of
+**Genotypes**: one vote per read, for the reference when more of its 31-mers over the site carry
+the reference base, for the alternative when more carry the alternative (`LPA_GT_READS=0`: median
+count of the reference and the alternative 31-mers); binomial likelihood of
 0/0, 0/1 and 1/1 with 1 % error; quality = 10 x log10 lead of the best over the second best
 genotype; below `LPA_MIN_GQ` (20) the call is `uncertain`.
 

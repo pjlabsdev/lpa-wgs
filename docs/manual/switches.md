@@ -4,6 +4,7 @@
 |---|---|---|
 | `LPA_GENOME_FILTER` | on | `0` keeps the panel 31-mers that also occur elsewhere in GRCh38 |
 | `LPA_ALLELES` | on | `0` leaves out the split between the alleles; PREFIX.tsv and PREFIX.json are then byte-identical to the version without it |
+| `LPA_GT_READS` | on | `0` takes the genotype from the median 31-mer counts at the site instead of one vote per read |
 | `LPA_MIN_GQ` | 20 | genotype quality needed for a call |
 | `LPA_WGS_LANG` | from `LANG` | first language of the page PREFIX.html (`de` or `en`) |
 | `LPA_WGS_NO_UPDATE` | off | `1`: the start file does not look for a new release |

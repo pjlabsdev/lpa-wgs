@@ -11,6 +11,8 @@ pub struct Counts {
     pub norm: Vec<u32>,
     /// per SNP: counts of the reference and the alternative 31-mers
     pub snp: Vec<(Vec<u32>, Vec<u32>)>,
+    /// per SNP: reads whose 31-mers at the site are mostly reference, mostly alternative
+    pub snp_reads: Vec<(u32, u32)>,
     /// counts of the KIV-2 allele markers
     pub markers: Vec<u32>,
     /// reads and 31-mers seen, and 31-mers that hit a KIV-2, normalisation, SNP reference, SNP
@@ -105,14 +107,17 @@ impl Collector {
         for (i, &k) in db.markers.iter().enumerate() {
             at.entry(k).or_insert((Slot::None, NO_MARKER)).1 = i as u32;
         }
+        assert!(db.snp_kmers.len() <= 8, "at most 8 SNPs (per-read evidence array)");
         let snp = db.snp_kmers.iter().map(|(r, a)| (vec![0; r.len()], vec![0; a.len()])).collect();
-        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, markers: vec![0; db.markers.len()], reads: 0, kmers: 0, hits: Hits::default() } }
+        Collector { at, c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, snp_reads: vec![(0, 0); db.snp_kmers.len()], markers: vec![0; db.markers.len()], reads: 0, kmers: 0, hits: Hits::default() } }
     }
 
     fn read(&mut self, s: &[u8]) {
         let c = &mut self.c;
         let at = &self.at;
         c.reads += 1;
+        // per SNP: reference and alternative 31-mers of this read
+        let mut ev = [(0u16, 0u16); 8];
         kmers(s, |_, k| {
             c.kmers += 1;
             let Some(&(slot, m)) = at.get(&k) else { return };
@@ -127,11 +132,13 @@ impl Collector {
                 }
                 Slot::SnpRef(s, j) => {
                     c.snp[s as usize].0[j as usize] += 1;
-                    c.hits.snp_ref += 1
+                    c.hits.snp_ref += 1;
+                    ev[s as usize].0 += 1
                 }
                 Slot::SnpAlt(s, j) => {
                     c.snp[s as usize].1[j as usize] += 1;
-                    c.hits.snp_alt += 1
+                    c.hits.snp_alt += 1;
+                    ev[s as usize].1 += 1
                 }
                 Slot::None => {}
             }
@@ -140,6 +147,15 @@ impl Collector {
                 c.hits.marker += 1;
             }
         });
+        // one vote per read and site; a read with as many reference as alternative 31-mers there
+        // does not vote
+        for (n, (r, a)) in c.snp_reads.iter_mut().zip(ev) {
+            if r > a {
+                n.0 += 1
+            } else if a > r {
+                n.1 += 1
+            }
+        }
     }
 
     /// one read pair (qualities are not used)

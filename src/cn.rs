@@ -90,19 +90,27 @@ fn median(v: &[u32]) -> f64 {
     if n % 2 == 1 { s[n / 2] as f64 } else { (s[n / 2 - 1] + s[n / 2]) as f64 / 2.0 }
 }
 
+/// genotypes from per-read votes (LPA_GT_READS, default on)
+pub fn gt_reads() -> bool {
+    std::env::var("LPA_GT_READS").as_deref() != Ok("0")
+}
+
 /// minimum genotype quality for a call (LPA_MIN_GQ, default 20)
 pub fn min_gq() -> f64 {
     std::env::var("LPA_MIN_GQ").ok().and_then(|v| v.parse().ok()).unwrap_or(20.0)
 }
 
-/// genotype from the median reference and alternative 31-mer counts with a binomial model
+/// genotype from the reads voting for the reference and the alternative with a binomial model
 /// (sequencing error 1 %), in place of KILDA's rule "one alternative 31-mer makes a carrier"
 pub fn genotypes(c: &Counts) -> Vec<Genotype> {
     let e: f64 = 0.01;
     SNPS.iter()
         .zip(&c.snp)
-        .map(|(s, (r, a))| {
-            let (rd, ad) = (median(r), median(a));
+        .zip(&c.snp_reads)
+        .map(|((s, (r, a)), &(vr, va))| {
+            // reads that vote for either allele (LPA_GT_READS=0: median count of the 31-mers over
+            // the site, as before; a read spans many of them, so the median undercounts the reads)
+            let (rd, ad) = if gt_reads() { (vr as f64, va as f64) } else { (median(r), median(a)) };
             let (nr, na) = (rd.round(), ad.round());
             let ll = |p: f64| na * p.ln() + nr * (1.0 - p).ln();
             let l = [ll(e), ll(0.5), ll(1.0 - e)];

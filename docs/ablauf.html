@@ -64,7 +64,7 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
   {"id": "cnt", "x": 380, "y": 256, "w": 160, "h": 224, "kind": "step", "title": "Zählen", "lines": ["kanonische 31-mere", "je Read gegen", "das Panel;", "Mates ohne Partner", "fallen weg"], "title_en": "Count", "lines_en": ["canonical 31-mers", "per read against", "the panel;", "mates without", "partner dropped"]},
   {"id": "cn", "x": 565, "y": 256, "w": 170, "h": 100, "kind": "core", "title": "KIV-2-Kopien", "lines": ["2 x Mittel KIV-2 /", "Mittel Einzelkopie;", "95 %: 10-kb-Blöcke"], "title_en": "KIV-2 copies", "lines_en": ["2 x mean KIV-2 /", "mean single-copy;", "95 %: 10 kb blocks"]},
   {"id": "al", "x": 760, "y": 256, "w": 170, "h": 100, "kind": "core", "title": "Allele", "lines": ["Marker / KIV-2-Tiefe;", "Gipfel p und 1-p;", "mind. 40 Marker"], "title_en": "Alleles", "lines_en": ["marker / KIV-2 depth;", "peaks p and 1-p;", "at least 40 markers"]},
-  {"id": "gt", "x": 565, "y": 380, "w": 170, "h": 100, "kind": "core", "title": "Genotypen", "lines": ["Binomial je SNP:", "0/0, 0/1, 1/1;", "GQ < 20: unsicher"], "title_en": "Genotypes", "lines_en": ["binomial per SNP:", "0/0, 0/1, 1/1;", "GQ < 20: uncertain"]},
+  {"id": "gt", "x": 565, "y": 380, "w": 170, "h": 100, "kind": "core", "title": "Genotypen", "lines": ["Stimme je Read,", "Binomial 0/0, 0/1,", "1/1; GQ < 20: unsicher"], "title_en": "Genotypes", "lines_en": ["one vote per read,", "binomial 0/0, 0/1,", "1/1; GQ < 20: unsure"]},
   {"id": "wr", "x": 955, "y": 256, "w": 110, "h": 224, "kind": "step", "title": "Schreiben", "lines": ["4 Dateien"], "title_en": "Write", "lines_en": ["4 files"]},
   {"id": "o1", "x": 1090, "y": 256, "w": 150, "h": 50, "kind": "out", "title": "PREFIX.tsv,.json", "lines": [], "title_en": "PREFIX.tsv,.json", "lines_en": []},
   {"id": "o3", "x": 1090, "y": 336, "w": 150, "h": 50, "kind": "out", "title": ".report.json", "lines": [], "title_en": ".report.json", "lines_en": []},
@@ -144,7 +144,7 @@ el('line',{x1,y1,x2,y2,stroke:'currentColor','stroke-width':1.2,'marker-end':'ur
 <p>Für jeden der 580 Marker der Anteil an der KIV-2-Tiefe; berücksichtigt werden Anteile zwischen 0,08 und 0,92. Für p von 0,08 bis 0,50 zählt das Programm die Marker in einem Fenster von ± 0,03 um p und um 1−p; das kleinere der beiden ist die Stütze. Ist die beste Stütze mindestens 40, wird p aus den Markern beider Gipfel verfeinert, und die Kopien teilen sich in p × Kopien und (1−p) × Kopien. Sonst bleibt die Aufteilung offen (NA). Abschalten: <code>LPA_ALLELES=0</code>.</p>
 
 <h2 id="genotypen">Genotypen</h2>
-<p>Je Variante der Median der Zählungen der Referenz- und der Varianten-31-mere; Binomialmodell mit Fehlerrate 0,01 für 0/0, 0/1 und 1/1. Die Qualität ist 10 × der Abstand der besten zur zweitbesten log10-Likelihood; unter 20 heißt der Genotyp „uncertain“ (<code>LPA_MIN_GQ</code>).</p>
+<p>Je Variante zählt jedes Read eine Stimme: für die Referenz, wenn mehr seiner 31-mere über der Stelle die Referenzbase tragen, sonst für die Variante (<code>LPA_GT_READS</code>); Binomialmodell mit Fehlerrate 0,01 für 0/0, 0/1 und 1/1. Die Qualität ist 10 × der Abstand der besten zur zweitbesten log10-Likelihood; unter 20 heißt der Genotyp „uncertain“ (<code>LPA_MIN_GQ</code>).</p>
 
 <h2 id="ausgabe">Ausgabe</h2>
 <table>
