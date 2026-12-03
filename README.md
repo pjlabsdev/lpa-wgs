@@ -61,7 +61,7 @@ Fewer reads (`validation/results/depth`, the same pairs dropped for both tools):
 | 10x | 0.95 | 3.50 | 90 | 9 | 145/145 |
 | 5x | 1.15 | 3.57 | 76 | 12 | 145/145 |
 
-At 5x lpa-wgs reports 250 of 435 genotypes as uncertain (quality below 20) rather than guessing
+At 5x lpa-wgs reports 250 of 434 genotypes as uncertain (quality below 20) rather than guessing
 (10x: 35); none of its genotypes was wrong at any depth.
 
 Unseen set (`validation/results/unseen.txt`): 57 genomes of the Human Genome Structural Variation
