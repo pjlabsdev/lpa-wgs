@@ -78,3 +78,11 @@ phase 3 low-coverage BAMs on GRCh37 (4-7x, 100-bp reads, mapped reads only) and 
 lpa-wgs recognises GRCh37 by the length of chromosome 6 and logs it as a decision. Result
 `results/grch37.txt`: KIV-2 error 0.9 copies on average (29.2/28, 20.6/20, 25.9/25), interval
 covers 3 of 3, genotypes 8 right, 1 uncertain, none wrong.
+
+## Whole genomes
+
+All reads of the 1000 Genomes 30x CRAM, streamed with `samtools fastq` into `lpa-wgs -` and into
+KILDA's jellyfish count (`results/wholegenome/`, `results/wholegenome.txt`): HG00099 with the
+current version (stream 1048 s in the cloud), HG00126 with version 0.1 before the genotype vote per
+read (its CRAM is no longer kept). The genome filter is what keeps reads from elsewhere in the
+genome out of the count.

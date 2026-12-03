@@ -1,0 +1,9 @@
+# wholegenome: 2 samples listed, 2 with both haplotypes in the truth
+lpa-wgs KIV-2	n 2	MAE 0.14	median error -0.01	within 1 2	within 2 2	max 0.3	CI95 covers 2/2
+KILDA KIV-2	n 2	MAE 1.95	median error -1.69	within 1 0	within 2 1	max 2.2
+genotype	rs10455872	KILDA	right (carrier)	2
+genotype	rs10455872	lpa-wgs	right	2
+genotype	rs3798220	KILDA	right (carrier)	2
+genotype	rs3798220	lpa-wgs	right	2
+genotype	rs41272114	KILDA	right (carrier)	2
+genotype	rs41272114	lpa-wgs	right	2
