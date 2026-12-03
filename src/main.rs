@@ -5,6 +5,7 @@ fn usage() -> ! {
     eprintln!(
         "lpa-wgs {}
   lpa-wgs R1.fq.gz R2.fq.gz OUTPREFIX
+  lpa-wgs READS.fq.gz|- OUTPREFIX   (one FASTQ: single-end, interleaved or standard input)
   lpa-wgs INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM)]",
         env!("CARGO_PKG_VERSION")
     );
@@ -43,10 +44,13 @@ fn main() {
         let (recs, pairs, single) = bamin::stream(p, reference, threads, &mut col);
         eprintln!("[input] {p}: {recs} records, {pairs} pairs, {single} mates without partner");
         (col.finish(), out, p.clone())
-    } else {
-        if args.len() < 3 {
-            usage();
+    } else if args.len() == 2 {
+        if args[0] != "-" {
+            need(&args[0], "FASTQ");
         }
+        let c = reads::read_single(&db, &args[0]).unwrap_or_else(|(code, e)| errors::fail(code, &e));
+        (c, args[1].clone(), args[0].clone())
+    } else {
         need(&args[0], "FASTQ R1");
         need(&args[1], "FASTQ R2");
         let c = reads::read_fastq(&db, &args[0], &args[1]).unwrap_or_else(|(code, e)| errors::fail(code, &e));

@@ -74,6 +74,9 @@ impl Collector {
 }
 
 fn open(path: &str) -> Result<Box<dyn BufRead>, Fail> {
+    if path == "-" {
+        return Ok(Box::new(BufReader::with_capacity(1 << 20, std::io::stdin())));
+    }
     let io = |e: std::io::Error| (if e.kind() == std::io::ErrorKind::NotFound { "LW-E010" } else { "LW-E015" }, format!("{path}: {e}"));
     let mut f = std::fs::File::open(path).map_err(io)?;
     let mut magic = [0u8; 2];
@@ -133,5 +136,20 @@ pub fn read_fastq(db: &Db, r1: &str, r2: &str) -> Result<Counts, Fail> {
         }
         col.add(&n1, x[1].as_bytes(), x[3].as_bytes(), y[1].as_bytes(), y[3].as_bytes());
     }
+    Ok(col.finish())
+}
+
+/// every read of one FASTQ file (single-end, interleaved, or "-" for standard input): the 31-mer
+/// counts do not need the pairing, so this gives the same counts as the two files of a pair
+pub fn read_single(db: &Db, path: &str) -> Result<Counts, Fail> {
+    let mut col = Collector::new(db);
+    let mut a = open(path)?;
+    let mut x: [String; 4] = Default::default();
+    let mut n: u64 = 0;
+    while next_rec(&mut *a, &mut x).map_err(|(c, e)| (c, format!("{path}: {e}")))? {
+        col.read(x[1].as_bytes());
+        n += 1;
+    }
+    col.c.pairs = n / 2;
     Ok(col.finish())
 }
