@@ -28,3 +28,6 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   values, `--trace`, `lpa-wgs diag`, MCP server `lpa-wgs mcp`, manual under `docs/manual`.
 - A BAM or CRAM without index ends at once with LW-E013 (before: six I/O retries over five
   minutes, then LW-E015).
+- Fixed: a CRAM whose reads are all placed on a chromosome (no unplaced container in the
+  .crai) stopped with LW-E014 at its end. CRAM and BAM of the same reads now give the same
+  result (3 HPRC samples and the test file `tests/data/no_unplaced.cram`, byte-identical TSV).

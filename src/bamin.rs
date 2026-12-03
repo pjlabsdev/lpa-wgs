@@ -207,7 +207,11 @@ fn pass(path: &str, reference: Option<&str>, threads: usize, skip: u64, p: &mut 
                 p.add(&nm, r.flags(), r.sequence().as_ref().to_vec(), r.quality_scores().as_ref());
             }
         }
-        for r in rd.query_unmapped(&header, &index)? {
+        // noodles seeks to the end of the file when the index has no unplaced container,
+        // and the read then fails: query the unplaced reads only when the index has them
+        let has_unplaced = index.iter().any(|r| r.reference_sequence_id().is_none());
+        let unplaced = if has_unplaced { Some(rd.query_unmapped(&header, &index)?) } else { None };
+        for r in unplaced.into_iter().flatten() {
             let r = r?;
             seen += 1;
             if seen <= skip {
