@@ -23,7 +23,7 @@ fn row(table: &str, row: &str) -> Vec<String> {
 #[test]
 fn readme_tables_match_results() {
     let sets = [("145 check samples", "check.txt"), ("78 development samples", "dev.txt"), ("57 unseen samples", "unseen.txt")];
-    let tools = ["lpa-wgs KIV-2", "KILDA KIV-2", "Genome 3.x window"];
+    let tools = ["lpa-wgs KIV-2", "KILDA KIV-2"];
     for (table, file) in sets {
         for (r, key) in [("mean absolute error", "MAE"), ("within 1 copy", "within 1"), ("within 2 copies", "within 2")] {
             let cells = row(table, r);

@@ -21,3 +21,21 @@ fn cram_without_unplaced_reads_equals_bam() {
     assert_eq!(c, b);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The same reads give the same bytes on every system and thread number: the result of the test BAM
+/// is stored once (made on Linux) and the CI compares it on macOS, Linux and Windows.
+#[test]
+fn same_result_on_every_system() {
+    let dir = std::env::temp_dir().join(format!("lpawgs_os_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let d = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/");
+    let want = std::fs::read_to_string(format!("{d}no_unplaced.expected.tsv")).unwrap().replace("\r\n", "\n");
+    for t in ["1", "4"] {
+        let out = dir.join(format!("t{t}"));
+        let o = Command::new(env!("CARGO_BIN_EXE_lpa-wgs")).arg(format!("{d}no_unplaced.bam")).arg(&out).arg(t).output().unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        let got = std::fs::read_to_string(out.with_extension("tsv")).unwrap();
+        assert_eq!(got.lines().nth(1).unwrap().split_once('\t').unwrap().1, want.trim_end(), "threads {t}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

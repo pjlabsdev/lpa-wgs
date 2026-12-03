@@ -1,7 +1,7 @@
 #!/bin/bash
 # Reads of one 1000 Genomes 30x sample (GRCh38 CRAM): the LPA window chr6:160450000-160700000 and
-# all unmapped reads, as paired FASTQ sr/S.R1.fq.gz and sr/S.R2.fq.gz, plus sr/S.lpa.bam for the
-# Genome 3.x window ratio. Usage (in the work folder): extract_reads.sh SAMPLE   (needs samtools, curl)
+# all unmapped reads, as paired FASTQ sr/S.R1.fq.gz and sr/S.R2.fq.gz, plus sr/S.lpa.bam (the
+# same reads as alignment, for the BAM input). Usage (in the work folder): extract_reads.sh SAMPLE   (needs samtools, curl)
 T=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome/GRCh38_full_analysis_set_plus_decoy_hla.fa
 M=$(dirname "$0")/../sources/1000g_30x_cram.tsv
 s=$1; mkdir -p sr

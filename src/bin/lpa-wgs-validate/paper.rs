@@ -85,8 +85,6 @@ impl Res {
                 r.split = m;
             } else if let Some(t) = c[0].strip_suffix(" KIV-2") {
                 r.cn.insert(t.into(), kv(&c[1..]));
-            } else if c[0] == "Genome 3.x window" {
-                r.cn.insert("G3".into(), kv(&c[1..]));
             }
         }
         r
@@ -220,7 +218,7 @@ fn cell(s: &str) -> String {
 fn cn_table(sets: &[(&str, &Res)]) -> String {
     let mut c: Vec<String> = ["Set", "Tool", "Samples", "Mean abs. error", "Median error", "Within 1", "Within 2", "Interval covers"].iter().map(|s| format!("[*{s}*]")).collect();
     for (name, r) in sets {
-        for (tool, lab) in [("lpa-wgs", "lpa-wgs"), ("KILDA", "KILDA"), ("G3", "Window ratio")] {
+        for (tool, lab) in [("lpa-wgs", "lpa-wgs"), ("KILDA", "KILDA")] {
             if !r.cn.contains_key(tool) {
                 continue;
             }
@@ -300,9 +298,6 @@ fn set_values(v: &mut HashMap<String, String>, p: &str, r: &Res) {
         put("k_w1", r.g("KILDA", "within 1"));
         put("k_wrong", r.gt_sum("KILDA", "wrong").to_string());
         put("k_gt", (r.gt_sum("KILDA", "right") + r.gt_sum("KILDA", "wrong")).to_string());
-    }
-    if r.cn.contains_key("G3") {
-        put("g3_mae", r.g("G3", "MAE"));
     }
     if !r.split.is_empty() {
         put("split", r.split["split"].clone());
@@ -388,7 +383,7 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ, mut html, mut fin) = (env!("CARGO_PKG_VERSION").to_string(), "December 2026".to_string(), String::new(), None, None, false);
+    let (mut version, mut date, mut doi, mut typ, mut html, mut fin) = (env!("CARGO_PKG_VERSION").to_string(), "December 2026".to_string(), "10.5281/zenodo.24794404".to_string(), None, None, false);
     let mut i = 0;
     while i < a.len() {
         if a[i] == "--final" {

@@ -2,10 +2,10 @@ HG002 30x (truth 14 + 24 = 38 KIV-2 copies, validation/truth/hg002_q100.tsv), 20
 MacBook Air Mac17,3, Apple M5 (4P+6E), 16 GB, macOS 27.2.1; normal use, iCloud and apps not paused.
 Every run: caffeinate -i nice -n 10 /usr/bin/time -l, one after another, no other compute job.
 BAM on the internal SSD, FASTQ pair on the external SSD.
-KILDA git 3c221c2 with the commands and environment of the Genome 3.x Nextflow tasks, without
-Nextflow (its start-up is not counted): BAM -> samtools collate|fastq (2686 s, 7.3 GB), jellyfish
-2.3.1 count -t 4 (2994 s; FASTQ: 2870 s), dump, kilda.py (2.3 s). 4 threads as Genome 3.x uses on
-this Mac (its memory brake: free+inactive under 9 GB). samtools 1.23.1, Python 3.14.0.
+KILDA git 3c221c2 with the commands of its Nextflow pipeline, without Nextflow (its start-up is not
+counted). KILDA counts k-mers in FASTQ, so a BAM is first converted: samtools collate|fastq (2686 s,
+7.3 GB), jellyfish 2.3.1 count -t 4 (2994 s; FASTQ: 2870 s), dump, kilda.py (2.3 s). Both tools ran
+with 4 threads. samtools 1.23.1, Python 3.14.0.
 lpa-wgs reads the LPA window and the unmapped reads of the BAM through the index (418 000 records);
 its FASTQ mode was single-threaded in 8512b6a. max RSS: largest single process.
 FASTQ with 4 threads (9eb1e6e): three runs back to back, 208/263/274 s; the later runs used more CPU time

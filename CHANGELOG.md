@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Comparison only with KILDA, the tool lpa-wgs replaces: `lpa-wgs-validate` has no `--g3` option any
+  more, and the depth-window ratio is gone from the result tables, README, report and function
+  figure. No lpa-wgs or KILDA number changes.
+- DOI 10.5281/zenodo.24794404 (all versions) in README, CITATION.cff, report, result page and
+  `PREFIX.report.json`.
+- Tests: the test BAM gives stored bytes on macOS, Linux and Windows with 1 and 4 threads
+  (`tests/cram.rs`); every manual link resolves and every command has a manual section
+  (`tests/manual.rs`).
+
 ## 0.1.0 (2026-12-03)
 
 First version. Measured against haplotype-resolved assemblies (HPRC release 2) on the reads of
@@ -16,13 +27,13 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
 - Fixed: the method text of the result page and of `PREFIX.report.json` named 2741 KIV-2 31-mers;
   after the genome filter there are 2737 (the count did not change, only the text).
 - Unseen set, measured once with the frozen version (tag `unseen-frozen-1`): 57 HGSVC3 samples,
-  KIV-2 mean absolute error 0.75 copies (KILDA 3.75, Genome 3.x window 35.38), interval covers
+  KIV-2 mean absolute error 0.75 copies (KILDA 3.75), interval covers
   56 of 57, genotypes 170 right and 0 wrong (`validation/results/unseen.txt`).
 
 - KIV-2 copy number from 31-mers: 2 x mean count of the 2737 KIV-2 31-mers (six copies in GRCh38)
   / mean count of the single-copy LPA 31-mers. Check set (145 samples): mean absolute error 0.75
   copies, median error -0.05, 104 of 145 within 1 copy; KILDA 3.44 (5 within 1 copy, median
-  -3.25); Genome 3.x window ratio 33.84.
+  -3.25).
 - 95 % interval from the depth spread between 10-kb blocks of LPA: covers the truth in 143 of 145.
 - Genotypes of rs10455872, rs3798220 and rs41272114 with a binomial model on the median 31-mer
   counts (LPA_MIN_GQ, default 20): all 434 known genotypes of the check set right; KILDA's carrier
@@ -35,8 +46,8 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   Check set: 63 of 145 split, smaller allele mean absolute error 1.07 copies, 56 within 2.
 - Input: two FASTQ files, one FASTQ (single-end, interleaved or standard input), BAM or CRAM
   (GRCh38 or GRCh37; LPA window and unmapped reads).
-- `lpa-wgs-validate`: builds the truth from the assembly regions (`truth`) and measures lpa-wgs,
-  KILDA and the Genome 3.x window ratio against it.
+- `lpa-wgs-validate`: builds the truth from the assembly regions (`truth`) and measures lpa-wgs
+  and KILDA against it.
 - Run log `PREFIX.log.jsonl` / `.log.txt` (schema genome.log.v1) with every decision and its
   values, `--trace`, `lpa-wgs diag`, MCP server `lpa-wgs mcp`, manual under `docs/manual`.
 - A BAM or CRAM without index ends at once with LW-E013 (before: six I/O retries over five

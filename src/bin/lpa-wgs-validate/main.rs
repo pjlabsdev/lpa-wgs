@@ -1,18 +1,16 @@
-//! lpa-wgs-validate: compares lpa-wgs results (and optionally KILDA and the Genome 3.x window
-//! ratio) with the assembly truth. Every published accuracy number comes from this program.
+//! lpa-wgs-validate: compares lpa-wgs results (and optionally KILDA) with the assembly truth. Every published accuracy number comes from this program.
 //!
-//! lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME] [--points OUT.tsv]
+//! lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--name NAME] [--points OUT.tsv]
 //! lpa-wgs-validate paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ] [--html OUT.html] > REPORT.pdf
 //!
-//! --points writes one line per sample (truth, lpa-wgs with interval, KILDA, Genome 3.x) for the
+//! --points writes one line per sample (truth, lpa-wgs with interval, KILDA) for the
 //! figures of the paper.
 //!
 //! lpa-wgs-validate truth HAP.fa...   (one truth line per haplotype sequence, see truth())
 //!
 //! TRUTH.tsv: sample, haplotype (1/2), status (ok), contig, length, N bases, median, KIV-2 copies,
 //! agreement, then rsID=base for each variant. A sample counts only with both haplotypes ok.
-//! DIR of lpa-wgs: S.tsv per sample. KILDA: S/kilda_kiv2_CNs/kilda_kiv2.CNs. Genome 3.x: S.tsv
-//! (sample, ratio, depth, copies at column 4).
+//! DIR of lpa-wgs: S.tsv per sample. KILDA: S/kilda_kiv2_CNs/kilda_kiv2.CNs.
 use std::collections::{BTreeMap, HashMap};
 
 mod paper;
@@ -186,18 +184,17 @@ fn main() {
     }
     let opt = |k: &str| a.iter().position(|x| x == k).map(|i| a.get(i + 1).cloned().unwrap_or_else(|| die(&format!("{k} needs a value"))));
     if a.is_empty() || a.iter().any(|x| x == "-h" || x == "--help") {
-        println!("lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME] [--points OUT.tsv]\nlpa-wgs-validate truth HAP.fa...\nlpa-wgs-validate paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ] [--html OUT.html] > REPORT.pdf");
+        println!("lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--name NAME] [--points OUT.tsv]\nlpa-wgs-validate truth HAP.fa...\nlpa-wgs-validate paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ] [--html OUT.html] > REPORT.pdf");
         return;
     }
     let truth = load_truth(&opt("--truth").unwrap_or_else(|| die("--truth missing")));
     let samples: Vec<String> = read(&opt("--samples").unwrap_or_else(|| die("--samples missing"))).lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
     let lpa = opt("--lpa").unwrap_or_else(|| die("--lpa missing"));
     let kilda = opt("--kilda");
-    let g3 = opt("--g3");
     let name = opt("--name").unwrap_or_else(|| "set".into());
     let points = opt("--points");
-    let mut pts = String::from("sample\ttruth\tlpa_wgs\tlow95\thigh95\tkilda\tg3\n");
-    let (mut ours, mut ki, mut gw) = (Cn::default(), Cn::default(), Cn::default());
+    let mut pts = String::from("sample\ttruth\tlpa_wgs\tlow95\thigh95\tkilda\n");
+    let (mut ours, mut ki) = (Cn::default(), Cn::default());
     let mut gt: BTreeMap<(String, &str, &str), usize> = BTreeMap::new();
     let mut wrong = vec![];
     let (mut split_n, mut split_err, mut both) = (0usize, vec![], 0usize);
@@ -205,7 +202,7 @@ fn main() {
         let Some(t) = truth.get(s) else { continue };
         both += 1;
         let tc = (t.copies[0] + t.copies[1]) as f64;
-        let mut pt: [String; 5] = Default::default();
+        let mut pt: [String; 4] = Default::default();
         match table(&format!("{lpa}/{s}.tsv")) {
             None => ours.missing += 1,
             Some(d) => {
@@ -259,15 +256,6 @@ fn main() {
                 }
             }
         }
-        if let Some(g) = &g3 {
-            match std::fs::read_to_string(format!("{g}/{s}.tsv")).ok().and_then(|t| t.split('\t').nth(3).and_then(|v| v.trim().parse::<f64>().ok())) {
-                None => gw.missing += 1,
-                Some(v) => {
-                    gw.err.push(v - tc);
-                    pt[4] = format!("{v:.2}");
-                }
-            }
-        }
         pts += &format!("{s}\t{tc}\t{}\n", pt.join("\t"));
     }
     if let Some(p) = &points {
@@ -277,9 +265,6 @@ fn main() {
     println!("{}", ours.line("lpa-wgs KIV-2"));
     if kilda.is_some() {
         println!("{}", ki.line("KILDA KIV-2"));
-    }
-    if g3.is_some() {
-        println!("{}", gw.line("Genome 3.x window"));
     }
     if split_n > 0 {
         let n = split_err.len() as f64;
