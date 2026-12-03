@@ -210,7 +210,16 @@ fn num(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 
-/// one box of a box plot at x (centre) with width w: whiskers 5 % to 95 %, box 25 % to 75 %, line at the median
+/// round axis values from 0 up to at most top: steps of 1, 2 or 5 times a power of ten
+fn ticks(top: f64) -> Vec<f64> {
+    let raw = (top / 4.0).max(1e-9);
+    let p = 10f64.powf(raw.log10().floor());
+    let step = [1.0, 2.0, 5.0, 10.0].iter().map(|m| m * p).find(|s| *s >= raw).unwrap();
+    (0..).map(|i| i as f64 * step).take_while(|v| *v <= top).collect()
+}
+
+/// one box of a box plot at x (centre) with width w, from the five values of details::tukey:
+/// whiskers to the furthest value within 1.5 x the box, box 25 % to 75 %, line at the median
 fn boxmark(x: f64, w: f64, q: &Value, y: &dyn Fn(f64) -> f64, cls: &str) -> String {
     let v: Vec<f64> = q.as_array().map(|a| a.iter().map(num).collect()).unwrap_or_default();
     if v.len() != 5 {
@@ -276,8 +285,7 @@ fn fig_map(det: &Value, rep: &Value, de: bool) -> String {
     let (by0, by1) = (160.0, 280.0);
     let y = |v: f64| by1 - v / top * (by1 - by0);
     s.push_str(&format!("<text class=\"axt\" x=\"0\" y=\"{}\">{}</text>", by0 - 22.0, t("TIEFE JE 10 KB", "DEPTH PER 10 KB")));
-    for f in [0.0, 0.5, 1.0] {
-        let v = top * f;
+    for v in ticks(top) {
         s.push_str(&format!("<line class=\"grid\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/><text class=\"ax\" x=\"{}\" y=\"{:.1}\" text-anchor=\"end\">{v:.0}</text>", y(v), l + pw, y(v), l - 6.0, y(v) + 4.0));
     }
     for b in &blocks {
@@ -339,6 +347,10 @@ fn fig_markers(det: &Value, de: bool) -> String {
             s.push_str(&format!("<text class=\"ax\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{v:.0}</text>", bx + bw / 2.0, y0 - 6.0));
         }
     }
+    for v in ticks(inner / 1.15) {
+        s.push_str(&format!("<line class=\"grid\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/><text class=\"ax\" x=\"{}\" y=\"{:.1}\" text-anchor=\"end\">{v:.0}</text>", y(v), l + pw, y(v), l - 6.0, y(v) + 4.0));
+    }
+    s.push_str(&format!("<text class=\"axt\" x=\"{:.1}\" y=\"10\" text-anchor=\"middle\">{}</text>", l + pw / 2.0, t("ANZAHL MARKER JE 0,02", "NUMBER OF MARKERS PER 0.02")));
     if let Some(p) = a["split_fraction"].as_f64() {
         for f in [p, 1.0 - p] {
             s.push_str(&format!("<line class=\"pk\" x1=\"{:.1}\" y1=\"{y0}\" x2=\"{:.1}\" y2=\"{y1}\"/>", xo(f), xo(f)));
@@ -363,10 +375,10 @@ fn fig_profile(det: &Value, rep: &Value, de: bool) -> String {
     let y = |v: f64| y1 - v / top * (y1 - y0);
     let bw = num(&det["kiv2_profile"]["bin"]);
     let mut s = format!("<svg viewBox=\"0 0 {w} {h}\" width=\"{w}\" role=\"img\" aria-label=\"{}\">", t("KIV-2-Kopien entlang der Wiederholung", "KIV-2 copies along the repeat"));
-    for f in [0.0, 0.5, 1.0] {
-        let v = top * f;
+    for v in ticks(top) {
         s.push_str(&format!("<line class=\"grid\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/><text class=\"ax\" x=\"{}\" y=\"{:.1}\" text-anchor=\"end\">{v:.0}</text>", y(v), l + pw, y(v), l - 6.0, y(v) + 4.0));
     }
+    s.push_str(&format!("<text class=\"axt\" x=\"0\" y=\"10\">{}</text>", t("KIV-2-KOPIEN", "KIV-2 COPIES")));
     s.push_str(&format!("<line class=\"mean\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/>", y(cn), l + pw, y(cn)));
     for b in &bins {
         let ww = bw / unit * pw;
@@ -491,7 +503,7 @@ fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> Strin
             t("LPA-Gen", "LPA gene"),
             t("KIV-2-Block", "KIV-2 block"),
             t("KIV-2-Kopie in GRCh38", "KIV-2 copy in GRCh38"),
-            t("Tiefe je 10-kb-Block: Kasten 25–75 %, Strich Median, Antennen 5–95 %", "depth per 10 kb block: box 25–75 %, line median, whiskers 5–95 %"),
+            t("Tiefe je 10-kb-Block: Kasten 25–75 %, Strich Median, Antennen bis zum äußersten Wert innerhalb 1,5 × Kastenlänge", "depth per 10 kb block: box 25–75 %, line median, whiskers to the furthest value within 1.5 × the box length"),
             t("Block mit zu wenig 31-meren, nicht verwendet", "block with too few 31-mers, not used"),
             t("Mittel", "mean"),
             t(
@@ -619,7 +631,7 @@ fn details_tab(rep: &Value, det: &Value, log: &[Value], de: bool) -> String {
         "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"bxk\"></i>{}</span><span><i class=\"mn\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
         t("KIV-2-Kopien entlang der Wiederholung", "KIV-2 copies along the repeat"),
         fig_profile(det, rep, de),
-        t("Kopien je 250 Basen: Kasten 25–75 %, Strich Median, Antennen 5–95 % der 31-mere", "copies per 250 bases: box 25–75 %, line median, whiskers 5–95 % of the 31-mers"),
+        t("Kopien je 250 Basen: Kasten 25–75 %, Strich Median, Antennen bis zum äußersten 31-mer innerhalb 1,5 × Kastenlänge", "copies per 250 bases: box 25–75 %, line median, whiskers to the furthest 31-mer within 1.5 × the box length"),
         t("Ergebnis beider Chromosomen", "result of both chromosomes"),
         t(
             "Jedes KIV-2-31-mer schätzt die Kopien für sich: 2 × Zählung / Einzelkopie-Tiefe. Liegen die Kästen gleichmäßig um das Ergebnis, ist jeder Teil der Wiederholung in allen Kopien gleich oft da. Einbrüche zeigen Stellen, an denen sich die Kopien dieser Probe von GRCh38 unterscheiden; sie gehen ins Mittel ein.",

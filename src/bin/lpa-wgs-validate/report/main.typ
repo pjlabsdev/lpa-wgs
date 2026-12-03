@@ -82,7 +82,7 @@ A fixed pseudo-random part of the read pairs was kept for about 15×, 10× and 5
 
 #figure(placement: top, scope: "parent", image("fig3.svg", width: 100%), caption: [*Lower depth.* Mean absolute error of the KIV-2 copy number on the check samples at 30× and after keeping a fixed half, third and sixth of the read pairs; both programs on the same reads.]) <fig3>
 
-#figure(placement: top, scope: "parent", image("fig4.svg", width: 100%), caption: [*Error per sample.* Estimate minus the KIV-2 copies of both assembled haplotypes for every sample of the development, check and unseen sets, lpa-wgs and KILDA on the same reads. Box: 25 % to 75 % of the samples, line: median, whiskers: 5 % to 95 %, dots: samples outside.]) <fig4>
+#figure(placement: top, scope: "parent", image("fig4.svg", width: 100%), caption: [*Error per sample.* Estimate minus the KIV-2 copies of both assembled haplotypes for every sample of the development, check and unseen sets, lpa-wgs and KILDA on the same reads. Box: 25 % to 75 % of the samples, line: median, whiskers: to the furthest sample within 1.5 times the interquartile range, dots: samples beyond.]) <fig4>
 
 == Other inputs
 On three 1000 Genomes phase 3 alignments on GRCh37 [@kgp3] (4-7×, 100-bp reads, window only), the mean absolute error was «g37_mae» copies, the interval covered the truth in «g37_ci» of «g37_n», and «g37_gt_wrong» genotypes were wrong. «wg_par» A CRAM and a BAM of the same reads give the same result.

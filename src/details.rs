@@ -19,14 +19,30 @@ fn median(v: &mut [f64]) -> f64 {
     if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
 }
 
-/// 5 %, 25 %, 50 %, 75 % and 95 % of the values (nearest rank), for a box plot
+/// the value at share p of the sorted values, linear between neighbours (the usual quantile)
+pub fn quantile(v: &[f64], p: f64) -> f64 {
+    let h = (v.len() - 1) as f64 * p;
+    let lo = h.floor() as usize;
+    let hi = (lo + 1).min(v.len() - 1);
+    v[lo] + (h - lo as f64) * (v[hi] - v[lo])
+}
+
+/// a box plot after Tukey: lower whisker, 25 %, median, 75 %, upper whisker; the whiskers end at
+/// the furthest value within 1.5 x the interquartile range of the box
+pub fn tukey(v: &[f64]) -> [f64; 5] {
+    let (q1, md, q3) = (quantile(v, 0.25), quantile(v, 0.5), quantile(v, 0.75));
+    let r = 1.5 * (q3 - q1);
+    let lo = v.iter().copied().find(|&x| x >= q1 - r).unwrap_or(q1);
+    let hi = v.iter().rev().copied().find(|&x| x <= q3 + r).unwrap_or(q3);
+    [lo.min(q1), q1, md, q3, hi.max(q3)]
+}
+
 fn five(v: &mut [f64]) -> Value {
     if v.is_empty() {
         return Value::Null;
     }
     v.sort_by(|a, b| a.total_cmp(b));
-    let q = |p: f64| r3(v[((v.len() - 1) as f64 * p).round() as usize]);
-    json!([q(0.05), q(0.25), q(0.5), q(0.75), q(0.95)])
+    json!(tukey(v).map(r3))
 }
 
 fn r3(x: f64) -> f64 {
@@ -117,4 +133,16 @@ pub fn build(db: &Db, c: &Counts, cn: &CopyNumber, split: Option<&AlleleSplit>, 
         "reads": {"read_pairs": c.pairs, "reads": c.reads, "kmers": c.kmers, "hits": c.hits,
                   "kiv2_31mers": c.kiv2.len(), "kiv2_31mers_zero": c.kiv2.iter().filter(|&&x| x == 0).count(), "norm_31mers": c.norm.len()},
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn box_after_tukey() {
+        let v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
+        assert_eq!(super::quantile(&v, 0.5), 4.5, "median of an even number of values");
+        assert_eq!(super::tukey(&v), [1.0, 2.75, 4.5, 6.25, 8.0]);
+        let w = [1.0, 10.0, 11.0, 12.0, 13.0, 14.0, 40.0];
+        assert_eq!(super::tukey(&w), [10.0, 10.5, 12.0, 13.5, 14.0], "values beyond 1.5 x the box are outside the whiskers");
+    }
 }

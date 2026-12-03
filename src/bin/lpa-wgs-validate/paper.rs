@@ -243,8 +243,7 @@ fn fig_box(sets: &[(&str, &[(f64, f64, Option<f64>)])], title: &str) -> String {
             if e.is_empty() {
                 continue;
             }
-            let q = |p: f64| e[((e.len() - 1) as f64 * p).round() as usize];
-            let (p5, q1, md, q3, p95) = (q(0.05), q(0.25), q(0.5), q(0.75), q(0.95));
+            let [p5, q1, md, q3, p95] = lpawgs::details::tukey(&e);
             let cy = y + 10.0 + k as f64 * 18.0;
             o.push(line(x(p5), cy, x(p95), cy, c, 1.2));
             o.push(line(x(p5), cy - 4.0, x(p5), cy + 4.0, c, 1.2));
@@ -262,7 +261,7 @@ fn fig_box(sets: &[(&str, &[(f64, f64, Option<f64>)])], title: &str) -> String {
     o.push(text(x0 + 15.0, ly, "lpa-wgs", 10.0, "start", INK, 400));
     o.push(rect(x0 + 90.0, ly - 8.0, 10.0, 8.0, GREY));
     o.push(text(x0 + 105.0, ly, "KILDA", 10.0, "start", INK, 400));
-    o.push(text(x0 + 170.0, ly, "box 25-75 %, line median, whiskers 5-95 %, dots outside", 10.0, "start", SUB, 400));
+    o.push(text(x0 + 170.0, ly, "box 25-75 %, line median, whiskers within 1.5 x box, dots beyond", 10.0, "start", SUB, 400));
     svg(w, h, &o)
 }
 
