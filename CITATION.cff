@@ -10,4 +10,5 @@ authors:
 repository-code: "https://github.com/pjlabsdev/lpa-wgs"
 license: MIT
 version: 0.1.0
+date-released: 2026-12-03
 keywords: [LPA, lipoprotein(a), Lp(a), KIV-2, copy number, whole-genome sequencing, k-mer, Rust]

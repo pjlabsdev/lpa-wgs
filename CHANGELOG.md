@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-03)
 
 First version. Measured against haplotype-resolved assemblies (HPRC release 2) on the reads of
 the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
