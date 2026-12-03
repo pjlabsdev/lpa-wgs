@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use lpa-wgs, please cite it as below."
+title: "lpa-wgs: LPA KIV-2 copy number, KIV-2 alleles and Lp(a) variants from whole-genome sequencing"
+type: software
+authors:
+  - family-names: Jungwirth
+    given-names: Peter
+    affiliation: PJ Labs
+    orcid: "https://orcid.org/0009-0001-3351-1179"
+repository-code: "https://github.com/pjlabsdev/lpa-wgs"
+license: MIT
+version: 0.1.0
+keywords: [LPA, lipoprotein(a), Lp(a), KIV-2, copy number, whole-genome sequencing, k-mer, Rust]
