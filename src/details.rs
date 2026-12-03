@@ -19,6 +19,16 @@ fn median(v: &mut [f64]) -> f64 {
     if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
 }
 
+/// 5 %, 25 %, 50 %, 75 % and 95 % of the values (nearest rank), for a box plot
+fn five(v: &mut [f64]) -> Value {
+    if v.is_empty() {
+        return Value::Null;
+    }
+    v.sort_by(|a, b| a.total_cmp(b));
+    let q = |p: f64| r3(v[((v.len() - 1) as f64 * p).round() as usize]);
+    json!([q(0.05), q(0.25), q(0.5), q(0.75), q(0.95)])
+}
+
 fn r3(x: f64) -> f64 {
     (x * 1000.0).round() / 1000.0
 }
@@ -59,19 +69,21 @@ pub fn build(db: &Db, c: &Counts, cn: &CopyNumber, split: Option<&AlleleSplit>, 
     let profile: Vec<Value> = bins
         .iter_mut()
         .enumerate()
-        .map(|(i, v)| json!({"start": i * PROFILE_BIN, "kmers": v.len(), "copies": if v.is_empty() { Value::Null } else { json!(r3(median(v))) }}))
+        .map(|(i, v)| json!({"start": i * PROFILE_BIN, "kmers": v.len(), "copies": if v.is_empty() { Value::Null } else { json!(r3(median(v))) }, "box": five(v)}))
         .collect();
 
     // depth of the 10-kb blocks of the single-copy 31-mers (the blocks that set the interval)
-    let mut blocks: std::collections::BTreeMap<usize, (f64, usize)> = Default::default();
+    let mut blocks: std::collections::BTreeMap<usize, Vec<f64>> = Default::default();
     for (i, &p) in db.norm_pos.iter().enumerate() {
-        let e = blocks.entry(p / 10_000).or_default();
-        e.0 += c.norm[i] as f64;
-        e.1 += 1;
+        blocks.entry(p / 10_000).or_default().push(c.norm[i] as f64);
     }
     let blocks: Vec<Value> = blocks
-        .iter()
-        .map(|(k, (s, n))| json!({"start": k * 10_000, "end": k * 10_000 + 9_999, "kmers": n, "depth": r3(s / *n as f64), "used": *n >= 2000}))
+        .iter_mut()
+        .map(|(k, v)| {
+            let n = v.len();
+            let mean = v.iter().sum::<f64>() / n as f64;
+            json!({"start": k * 10_000, "end": k * 10_000 + 9_999, "kmers": n, "depth": r3(mean), "box": five(v), "used": n >= 2000})
+        })
         .collect();
 
     // allele markers: count / KIV-2 31-mer depth in bins of 0.02

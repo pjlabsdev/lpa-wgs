@@ -210,6 +210,23 @@ fn num(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 
+/// one box of a box plot at x (centre) with width w: whiskers 5 % to 95 %, box 25 % to 75 %, line at the median
+fn boxmark(x: f64, w: f64, q: &Value, y: &dyn Fn(f64) -> f64, cls: &str) -> String {
+    let v: Vec<f64> = q.as_array().map(|a| a.iter().map(num).collect()).unwrap_or_default();
+    if v.len() != 5 {
+        return String::new();
+    }
+    let (x0, hw) = (x - w / 2.0, w / 2.0);
+    format!(
+        "<g class=\"bx{cls}\"><line class=\"wh\" x1=\"{x:.1}\" y1=\"{:.1}\" x2=\"{x:.1}\" y2=\"{:.1}\"/><line class=\"wh\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"/><line class=\"wh\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"/><rect class=\"bb\" x=\"{x0:.1}\" y=\"{:.1}\" width=\"{w:.1}\" height=\"{:.1}\" rx=\"2\"/><line class=\"md\" x1=\"{x0:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"/></g>",
+        y(v[0]), y(v[4]),
+        x - hw / 2.0, y(v[0]), x + hw / 2.0, y(v[0]),
+        x - hw / 2.0, y(v[4]), x + hw / 2.0, y(v[4]),
+        y(v[3]), (y(v[1]) - y(v[3])).max(1.0),
+        y(v[2]), x0 + w, y(v[2])
+    )
+}
+
 /// gene map of the window (LPA, its KIV-2 block with the six copies of GRCh38, the three variants)
 /// over the depth of the 10-kb blocks of the single-copy 31-mers on the same positions
 fn fig_map(det: &Value, rep: &Value, de: bool) -> String {
@@ -255,7 +272,7 @@ fn fig_map(det: &Value, rep: &Value, de: bool) -> String {
     let blocks = det["blocks"].as_array().cloned().unwrap_or_default();
     let used: Vec<f64> = blocks.iter().filter(|b| b["used"] == true).map(|b| num(&b["depth"])).collect();
     let mean = if used.is_empty() { 0.0 } else { used.iter().sum::<f64>() / used.len() as f64 };
-    let top = blocks.iter().map(|b| num(&b["depth"])).fold(mean * 1.3, f64::max).max(1.0);
+    let top = blocks.iter().map(|b| num(&b["box"][4])).fold(mean * 1.3, f64::max).max(1.0) * 1.05;
     let (by0, by1) = (160.0, 280.0);
     let y = |v: f64| by1 - v / top * (by1 - by0);
     s.push_str(&format!("<text class=\"axt\" x=\"0\" y=\"{}\">{}</text>", by0 - 22.0, t("TIEFE JE 10 KB", "DEPTH PER 10 KB")));
@@ -265,9 +282,7 @@ fn fig_map(det: &Value, rep: &Value, de: bool) -> String {
     }
     for b in &blocks {
         let (bx0, bx1) = (x(num(&b["start"])), x(num(&b["end"]) + 1.0));
-        let d = num(&b["depth"]);
-        let cls = if b["used"] == true { "bk" } else { "bk off" };
-        s.push_str(&format!("<rect class=\"{cls}\" x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\"/>", bx0 + 1.0, y(d), (bx1 - bx0 - 2.0).max(1.0), by1 - y(d)));
+        s.push_str(&boxmark((bx0 + bx1) / 2.0, (bx1 - bx0 - 10.0).max(4.0), &b["box"], &y, if b["used"] == true { "" } else { " off" }));
     }
     s.push_str(&format!("<line class=\"mean\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/>", y(mean), l + pw, y(mean)));
     // axis in Mb
@@ -344,7 +359,7 @@ fn fig_profile(det: &Value, rep: &Value, de: bool) -> String {
     let cn = num(&rep["kiv2"]["kiv2"]);
     let (w, l, pw, y0, y1) = (860.0, 60.0, 780.0, 16.0, 170.0);
     let h = 210.0;
-    let top = bins.iter().filter_map(|b| b["copies"].as_f64()).fold(cn * 1.5, f64::max).max(1.0);
+    let top = bins.iter().filter_map(|b| b["box"][4].as_f64()).fold(cn * 1.3, f64::max).max(1.0) * 1.05;
     let y = |v: f64| y1 - v / top * (y1 - y0);
     let bw = num(&det["kiv2_profile"]["bin"]);
     let mut s = format!("<svg viewBox=\"0 0 {w} {h}\" width=\"{w}\" role=\"img\" aria-label=\"{}\">", t("KIV-2-Kopien entlang der Wiederholung", "KIV-2 copies along the repeat"));
@@ -354,11 +369,8 @@ fn fig_profile(det: &Value, rep: &Value, de: bool) -> String {
     }
     s.push_str(&format!("<line class=\"mean\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/>", y(cn), l + pw, y(cn)));
     for b in &bins {
-        if let Some(c) = b["copies"].as_f64() {
-            let bx = l + num(&b["start"]) / unit * pw;
-            let ww = (bw / unit * pw - 2.0).max(1.0);
-            s.push_str(&format!("<rect class=\"bk\" x=\"{:.1}\" y=\"{:.1}\" width=\"{ww:.1}\" height=\"{:.1}\"/>", bx + 1.0, y(c), y1 - y(c)));
-        }
+        let ww = bw / unit * pw;
+        s.push_str(&boxmark(l + num(&b["start"]) / unit * pw + ww / 2.0, (ww - 10.0).max(4.0), &b["box"], &y, ""));
     }
     let mut p = 0.0;
     while p <= unit {
@@ -473,18 +485,18 @@ fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> Strin
 
     if has_det {
         o.push_str(&format!(
-            "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"a\"></i>{}</span><span><i class=\"b\"></i>{}</span><span><i class=\"fw\"></i>{}</span><span><i class=\"bkk\"></i>{}</span><span><i class=\"bko\"></i>{}</span><span><i class=\"mn\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
+            "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"a\"></i>{}</span><span><i class=\"b\"></i>{}</span><span><i class=\"fw\"></i>{}</span><span><i class=\"bxk\"></i>{}</span><span><i class=\"bko\"></i>{}</span><span><i class=\"mn\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
             t("LPA-Gen und Tiefe", "LPA gene and depth"),
             fig_map(det, rep, de),
             t("LPA-Gen", "LPA gene"),
             t("KIV-2-Block", "KIV-2 block"),
             t("KIV-2-Kopie in GRCh38", "KIV-2 copy in GRCh38"),
-            t("Tiefe je 10-kb-Block", "depth per 10 kb block"),
+            t("Tiefe je 10-kb-Block: Kasten 25–75 %, Strich Median, Antennen 5–95 %", "depth per 10 kb block: box 25–75 %, line median, whiskers 5–95 %"),
             t("Block mit zu wenig 31-meren, nicht verwendet", "block with too few 31-mers, not used"),
             t("Mittel", "mean"),
             t(
-                "Oben die Lage im Fenster von GRCh38; Varianten, die diese Probe trägt, sind orange. Unten die mittlere Zählung der Einzelkopie-31-mere je 10-kb-Block: Ihre Schwankung um das Mittel bestimmt die Breite des 95-%-Intervalls. Der KIV-2-Block selbst hat keine Einzelkopie-31-mere; seine Kopien folgen aus seiner Tiefe im Verhältnis zu diesem Mittel.",
-                "Top: position in the GRCh38 window; variants this sample carries are orange. Bottom: mean count of the single-copy 31-mers per 10 kb block: their spread around the mean sets the width of the 95 % interval. The KIV-2 block itself has no single-copy 31-mers; its copies follow from its depth relative to this mean."
+                "Oben die Lage im Fenster von GRCh38; Varianten, die diese Probe trägt, sind orange. Unten als Boxplot die Zählungen der Einzelkopie-31-mere je 10-kb-Block: Die Schwankung der Blockmittel um das Mittel bestimmt die Breite des 95-%-Intervalls. Der KIV-2-Block selbst hat keine Einzelkopie-31-mere; seine Kopien folgen aus seiner Tiefe im Verhältnis zu diesem Mittel.",
+                "Top: position in the GRCh38 window; variants this sample carries are orange. Bottom, as box plots, the counts of the single-copy 31-mers per 10 kb block: the spread of the block means around the mean sets the width of the 95 % interval. The KIV-2 block itself has no single-copy 31-mers; its copies follow from its depth relative to this mean."
             )
         ));
         o.push_str(&format!(
@@ -604,14 +616,14 @@ fn details_tab(rep: &Value, det: &Value, log: &[Value], de: bool) -> String {
     };
 
     o.push_str(&format!(
-        "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"bkk\"></i>{}</span><span><i class=\"mn\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
+        "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"bxk\"></i>{}</span><span><i class=\"mn\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
         t("KIV-2-Kopien entlang der Wiederholung", "KIV-2 copies along the repeat"),
         fig_profile(det, rep, de),
-        t("Kopien je 250 Basen (Median der 31-mere)", "copies per 250 bases (median of the 31-mers)"),
+        t("Kopien je 250 Basen: Kasten 25–75 %, Strich Median, Antennen 5–95 % der 31-mere", "copies per 250 bases: box 25–75 %, line median, whiskers 5–95 % of the 31-mers"),
         t("Ergebnis beider Chromosomen", "result of both chromosomes"),
         t(
-            "Jedes KIV-2-31-mer schätzt die Kopien für sich: 2 × Zählung / Einzelkopie-Tiefe. Liegen die Balken gleichmäßig um das Ergebnis, ist jeder Teil der Wiederholung in allen Kopien gleich oft da. Einbrüche zeigen Stellen, an denen sich die Kopien dieser Probe von GRCh38 unterscheiden; sie gehen ins Mittel ein.",
-            "Each KIV-2 31-mer estimates the copies on its own: 2 × count / single-copy depth. When the bars lie evenly around the result, every part of the repeat is present equally often in all copies. Dips show places where the copies of this sample differ from GRCh38; they enter the mean."
+            "Jedes KIV-2-31-mer schätzt die Kopien für sich: 2 × Zählung / Einzelkopie-Tiefe. Liegen die Kästen gleichmäßig um das Ergebnis, ist jeder Teil der Wiederholung in allen Kopien gleich oft da. Einbrüche zeigen Stellen, an denen sich die Kopien dieser Probe von GRCh38 unterscheiden; sie gehen ins Mittel ein.",
+            "Each KIV-2 31-mer estimates the copies on its own: 2 × count / single-copy depth. When the boxes lie evenly around the result, every part of the repeat is present equally often in all copies. Dips show places where the copies of this sample differ from GRCh38; they enter the mean."
         )
     ));
 
@@ -731,6 +743,8 @@ pub fn render(rep: &Value, part: &Value, det: &Value, log: &[Value]) -> String {
 
 const EXTRA_CSS: &str = "
 svg .bk{fill:color-mix(in srgb,var(--f4) 55%,var(--surface))}svg .bk.off{fill:none;stroke:var(--line);stroke-dasharray:3 3}svg .mean{stroke:var(--acc);stroke-width:1.6;stroke-dasharray:5 4}svg .pk{stroke:var(--acc);stroke-width:2}
+svg .bx .wh{stroke:var(--f4);stroke-width:1.4}svg .bx .bb{fill:color-mix(in srgb,var(--f4) 28%,var(--surface));stroke:var(--f4);stroke-width:1.4}svg .bx .md{stroke:var(--fg);stroke-width:2}svg .bx.off .wh,svg .bx.off .bb{stroke:var(--line);stroke-dasharray:3 3}svg .bx.off .bb{fill:none}svg .bx.off .md{stroke:var(--soft-fg)}
+.keys i.bxk{background:color-mix(in srgb,var(--f4) 28%,var(--surface));border-color:var(--f4)}
 svg .vr{fill:var(--f4)}svg .va{fill:var(--acc)}
 .keys i.bkk{background:color-mix(in srgb,var(--f4) 55%,var(--surface));border-color:transparent}.keys i.bko{border-color:var(--line);border-style:dashed}.keys i.mn{border:0;border-top:2px dashed var(--acc);border-radius:0;height:6px}.keys i.pkk{border:0;border-left:2px solid var(--acc);border-radius:0;width:6px}
 .keys i.vr{background:var(--f4);border-color:var(--f4)}.keys i.va{background:var(--acc);border-color:var(--acc)}

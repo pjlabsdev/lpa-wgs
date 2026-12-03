@@ -210,6 +210,62 @@ fn fig_depth(rows: &[(String, f64, f64)], title: &str) -> String {
     svg(w, h, &o)
 }
 
+/// figure 4: box plots of the error (estimate - truth) per sample set, lpa-wgs and KILDA: box 25-75 %,
+/// line at the median, whiskers 5-95 %, samples outside as dots
+fn fig_box(sets: &[(&str, &[(f64, f64, Option<f64>)])], title: &str) -> String {
+    let (w, top, rh) = (760.0, 34.0, 44.0);
+    let h = top + rh * sets.len() as f64 + 56.0;
+    let (x0, pw) = (150.0, 580.0);
+    let errs = |pts: &[(f64, f64, Option<f64>)], kilda: bool| -> Vec<f64> {
+        let mut e: Vec<f64> = pts.iter().filter_map(|(t, a, k)| if kilda { k.map(|k| k - t) } else { Some(a - t) }).collect();
+        e.sort_by(|a, b| a.total_cmp(b));
+        e
+    };
+    let all: Vec<f64> = sets.iter().flat_map(|(_, p)| [errs(p, false), errs(p, true)].concat()).collect();
+    let lo = all.iter().cloned().fold(0.0, f64::min).floor();
+    let hi = all.iter().cloned().fold(0.0, f64::max).ceil();
+    let x = |v: f64| x0 + (v - lo) / (hi - lo) * pw;
+    let mut o = vec![text(0.0, 14.0, title, 12.0, "start", INK, 500)];
+    let yb = top + rh * sets.len() as f64;
+    let step = if hi - lo > 24.0 { 4.0 } else { 2.0 };
+    let mut v = (lo / step).ceil() * step;
+    while v <= hi {
+        o.push(line(x(v), top - 4.0, x(v), yb, LINE, if v == 0.0 { 1.4 } else { 0.6 }));
+        o.push(text(x(v), yb + 14.0, &format!("{v:.0}"), 9.5, "middle", SUB, 400));
+        v += step;
+    }
+    for (i, (lab, pts)) in sets.iter().enumerate() {
+        let y = top + rh * i as f64;
+        o.push(text(x0 - 12.0, y + 17.0, lab, 10.5, "end", INK, 400));
+        o.push(text(x0 - 12.0, y + 30.0, &format!("n = {}", pts.len()), 9.0, "end", SUB, 400));
+        for (k, c) in [GOLD, GREY].iter().enumerate() {
+            let e = errs(pts, k == 1);
+            if e.is_empty() {
+                continue;
+            }
+            let q = |p: f64| e[((e.len() - 1) as f64 * p).round() as usize];
+            let (p5, q1, md, q3, p95) = (q(0.05), q(0.25), q(0.5), q(0.75), q(0.95));
+            let cy = y + 10.0 + k as f64 * 18.0;
+            o.push(line(x(p5), cy, x(p95), cy, c, 1.2));
+            o.push(line(x(p5), cy - 4.0, x(p5), cy + 4.0, c, 1.2));
+            o.push(line(x(p95), cy - 4.0, x(p95), cy + 4.0, c, 1.2));
+            o.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="12" fill="{c}" fill-opacity="0.35" stroke="{c}" stroke-width="1.2"/>"#, x(q1), cy - 6.0, (x(q3) - x(q1)).max(1.0)));
+            o.push(line(x(md), cy - 6.0, x(md), cy + 6.0, INK, 1.8));
+            for v in e.iter().filter(|v| **v < p5 || **v > p95) {
+                o.push(format!(r#"<circle cx="{:.1}" cy="{cy:.1}" r="1.8" fill="{c}" fill-opacity="0.75"/>"#, x(*v)));
+            }
+        }
+    }
+    let ly = h - 8.0;
+    o.push(text(x0 + pw / 2.0, yb + 30.0, "estimate - truth, KIV-2 copies", 10.0, "middle", SUB, 400));
+    o.push(rect(x0, ly - 8.0, 10.0, 8.0, GOLD));
+    o.push(text(x0 + 15.0, ly, "lpa-wgs", 10.0, "start", INK, 400));
+    o.push(rect(x0 + 90.0, ly - 8.0, 10.0, 8.0, GREY));
+    o.push(text(x0 + 105.0, ly, "KILDA", 10.0, "start", INK, 400));
+    o.push(text(x0 + 170.0, ly, "box 25-75 %, line median, whiskers 5-95 %, dots outside", 10.0, "start", SUB, 400));
+    svg(w, h, &o)
+}
+
 fn cell(s: &str) -> String {
     format!("[{}]", s.replace('[', "\\[").replace(']', "\\]"))
 }
@@ -313,6 +369,8 @@ fn set_values(v: &mut HashMap<String, String>, p: &str, r: &Res) {
 struct Data {
     v: HashMap<String, String>,
     check_points: Vec<(f64, f64, Option<f64>)>,
+    dev_points: Vec<(f64, f64, Option<f64>)>,
+    unseen_points: Vec<(f64, f64, Option<f64>)>,
     depth: Vec<(String, f64, f64)>,
 }
 
@@ -379,7 +437,9 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
     }
     v.insert("table_cn".into(), cn_table(&tab));
     let check_points = points(&format!("{res}/check_points.tsv"));
-    Data { v, check_points, depth }
+    let dev_points = points(&format!("{res}/dev_points.tsv"));
+    let unseen_points = points(&format!("{res}/unseen_points.tsv"));
+    Data { v, check_points, dev_points, unseen_points, depth }
 }
 
 pub fn main(a: &[&str]) {
@@ -414,6 +474,7 @@ pub fn main(a: &[&str]) {
         ("fig1.svg".to_string(), fig_schema().into_bytes()),
         ("fig2.svg".to_string(), fig_scatter(&d.check_points, &format!("KIV-2 copies, estimate against truth, {n} check samples (30x)")).into_bytes()),
         ("fig3.svg".to_string(), fig_depth(&d.depth, &format!("Error by sequencing depth, {n} check samples")).into_bytes()),
+        ("fig4.svg".to_string(), fig_box(&[("development", &d.dev_points), ("check", &d.check_points), ("unseen", &d.unseen_points)], "Error of the KIV-2 copy number per sample (30x)").into_bytes()),
     ];
     let (pdf, pages) = pdf_bytes(&src, &figs);
     if let Some(p) = html {

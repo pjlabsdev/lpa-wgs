@@ -8,6 +8,12 @@
   counts per variant, the read and 31-mer hits, the decisions of the program and the parameters.
   The language switch and the tabs work without JavaScript (macOS preview); in 0.1.0 the language
   buttons did nothing there.
+- Box plots where a figure shows a distribution: the depth per 10 kb block and the KIV-2 copies along
+  the repeat unit on the result page (box 25-75 %, line median, whiskers 5-95 %), and a new figure 4
+  in the report with the error per sample of lpa-wgs and KILDA on the development, check and unseen
+  sets. No number changes.
+- Every table of the result page sets head and cells of a column the same way (numbers right).
+- README: at 5x, 250 of 434 genotypes are uncertain (it said 435; one genotype has no truth).
 - New file `PREFIX.details.json` (schema `genome.lpa.details.v1`) with these measurements.
   `PREFIX.json` (`genome.lpa.v1`) and `PREFIX.tsv` are unchanged, byte for byte.
 
