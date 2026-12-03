@@ -1,0 +1,26 @@
+# Changelog
+
+## Unreleased
+
+First version. Measured against haplotype-resolved assemblies (HPRC release 2) on the reads of
+the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
+`lpa-wgs-validate` (`validation/results`).
+
+- KIV-2 copy number from 31-mers: 2 x mean count of the 2737 KIV-2 31-mers (six copies in GRCh38)
+  / mean count of the single-copy LPA 31-mers. Check set (145 samples): mean absolute error 0.75
+  copies, median error -0.05, 104 of 145 within 1 copy; KILDA 3.44 (5 within 1 copy, median
+  -3.25); Genome 3.x window ratio 33.84.
+- 95 % interval from the depth spread between 10-kb blocks of LPA: covers the truth in 143 of 145.
+- Genotypes of rs10455872, rs3798220 and rs41272114 with a binomial model on the median 31-mer
+  counts (LPA_MIN_GQ, default 20): all 434 known genotypes of the check set right; KILDA's carrier
+  rule one error (rs41272114).
+- 31-mers that also occur elsewhere in GRCh38 (with ALT, decoy and HLA contigs) are left out
+  (LPA_GENOME_FILTER=0 keeps them). Whole genome HG00126 (all reads of the CRAM): 24.99 copies,
+  truth 25; KILDA 22.79.
+- KIV-2 copies per allele from 580 allele marker 31-mers of the development assemblies
+  (LPA_ALLELES=0 turns it off; the output is then byte-identical to the version without it).
+  Check set: 61 of 145 split, smaller allele mean absolute error 1.21 copies.
+- Input: two FASTQ files, one FASTQ (single-end, interleaved or standard input), BAM or CRAM
+  (GRCh38 or GRCh37; LPA window and unmapped reads).
+- `lpa-wgs-validate`: builds the truth from the assembly regions (`truth`) and measures lpa-wgs,
+  KILDA and the Genome 3.x window ratio against it.

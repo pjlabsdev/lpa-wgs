@@ -149,3 +149,63 @@ pub fn allele_split(cn: &CopyNumber, c: &Counts) -> Option<AlleleSplit> {
     let q = v.iter().sum::<f64>() / v.len() as f64;
     Some(AlleleSplit { smaller: q * cn.kiv2, larger: (1.0 - q) * cn.kiv2, support: sc })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::{Db, OFFSET, kmers};
+    use crate::reads::Collector;
+
+    fn rc(s: &[u8]) -> Vec<u8> {
+        s.iter().rev().map(|&b| match b { b'A' => b'T', b'C' => b'G', b'G' => b'C', b'T' => b'A', x => x }).collect()
+    }
+
+    /// error-free read pairs tiling a haplotype (150 bp reads, fragment 400, every `step` bases)
+    fn tile(col: &mut Collector, h: &[u8], step: usize) {
+        let mut i = 0;
+        while i + 400 <= h.len() {
+            let f = &h[i..i + 400];
+            col.add("r", &f[..150], &[], &rc(&f[250..]), &[]);
+            i += step;
+        }
+    }
+
+    /// Synthetic diploid genome from the GRCh38 window (public domain): haplotype A as GRCh38 (6
+    /// KIV-2 copies), haplotype B with `extra` more KIV-2 copies and the alternative allele of
+    /// rs10455872. Expected: KIV-2 12 + extra, rs10455872 0/1, the other two 0/0.
+    fn run(extra: usize) -> (CopyNumber, Vec<Genotype>) {
+        let db = Db::load();
+        let w = db.window.clone();
+        // copy starts from one KIV-2 31-mer that occurs six times
+        let k0 = db.kiv2[0];
+        let mut pos = vec![];
+        kmers(&w, |i, k| if k == k0 { pos.push(i) });
+        assert_eq!(pos.len(), 6);
+        let unit = w[pos[0]..pos[1]].to_vec();
+        let mut b = w[..pos[1]].to_vec();
+        for _ in 0..extra {
+            b.extend_from_slice(&unit);
+        }
+        b.extend_from_slice(&w[pos[1]..]);
+        let snp = &crate::db::SNPS[0];
+        assert!(snp.pos - OFFSET < pos[0]);
+        b[snp.pos - OFFSET] = snp.alt;
+        let mut col = Collector::new(&db);
+        tile(&mut col, &w, 20);
+        tile(&mut col, &b, 20);
+        let c = col.finish();
+        (copy_number(&db, &c).unwrap(), genotypes(&c))
+    }
+
+    #[test]
+    fn synthetic_copy_number_and_genotypes() {
+        for extra in [0, 9, 20] {
+            let (cn, g) = run(extra);
+            let want = 12.0 + extra as f64;
+            assert!((cn.kiv2 - want).abs() < 0.5, "extra {extra}: {} copies, expected {want}", cn.kiv2);
+            assert!(cn.low <= want && want <= cn.high, "extra {extra}: interval {}-{}", cn.low, cn.high);
+            let calls: Vec<&str> = g.iter().map(|x| x.call.as_str()).collect();
+            assert_eq!(calls, ["0/1", "0/0", "0/0"], "extra {extra}");
+        }
+    }
+}
