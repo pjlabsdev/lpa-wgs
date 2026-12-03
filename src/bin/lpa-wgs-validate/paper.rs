@@ -353,7 +353,13 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
                 v["un_n"], v["un_mae"], v["un_k_mae"], v["un_w1"], v["un_n"], v["un_ci"], v["un_n"], v["un_gt_right"], v["un_gt_n"], v["un_gt_unc"], v["un_gt_wrong"]
             ),
         );
+        let sum = format!(" On {} unseen samples, measured once with the frozen version, it was {} copies (KILDA {}).", v["un_n"], v["un_mae"], v["un_k_mae"]);
+        v.insert("unseen_sum".into(), sum);
+        let hl = format!("\n- On {} unseen genomes, measured once: mean error {} copies against {} for KILDA, {} wrong genotypes.", v["un_n"], v["un_mae"], v["un_k_mae"], v["un_gt_wrong"]);
+        v.insert("unseen_hl".into(), hl);
     } else {
+        v.insert("unseen_sum".into(), String::new());
+        v.insert("unseen_hl".into(), String::new());
         assert!(!fin, "--final: validation/results/unseen.txt is missing");
         v.insert("unseen_par".into(), "_Draft: the unseen set is measured once after the version is frozen; its numbers are not in this draft._".into());
     }

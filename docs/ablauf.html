@@ -59,7 +59,7 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
   {"id": "db", "x": 510, "y": 110, "w": 460, "h": 80, "kind": "data", "title": "Panel im Speicher", "lines": ["KIV-2-, Einzelkopie-, SNP- und", "Marker-31-mere"], "title_en": "Panel in memory", "lines_en": ["KIV-2, single-copy, SNP and", "marker 31-mers"]},
   {"id": "fq", "x": 20, "y": 256, "w": 150, "h": 70, "kind": "in", "title": "FASTQ", "lines": ["Paar, einzeln", "oder Strom"], "title_en": "FASTQ", "lines_en": ["pair, single", "or stream"]},
   {"id": "bam", "x": 20, "y": 400, "w": 150, "h": 80, "kind": "in", "title": "BAM / CRAM", "lines": ["mit Index;", "CRAM: + Referenz"], "title_en": "BAM / CRAM", "lines_en": ["with index;", "CRAM: + reference"]},
-  {"id": "rfq", "x": 195, "y": 256, "w": 160, "h": 70, "kind": "step", "title": "Lesen FASTQ", "lines": ["alle Reads"], "title_en": "Read FASTQ", "lines_en": ["all reads"]},
+  {"id": "rfq", "x": 195, "y": 256, "w": 160, "h": 70, "kind": "step", "title": "Lesen FASTQ", "lines": ["alle Reads,", "mehrere Threads"], "title_en": "Read FASTQ", "lines_en": ["all reads,", "several threads"]},
   {"id": "rbam", "x": 195, "y": 400, "w": 160, "h": 80, "kind": "step", "title": "Lesen BAM/CRAM", "lines": ["LPA-Fenster chr6,", "unplatzierte Reads"], "title_en": "Read BAM/CRAM", "lines_en": ["LPA window chr6,", "unplaced reads"]},
   {"id": "cnt", "x": 380, "y": 256, "w": 160, "h": 224, "kind": "step", "title": "Zählen", "lines": ["kanonische 31-mere", "je Read gegen", "das Panel;", "Mates ohne Partner", "fallen weg"], "title_en": "Count", "lines_en": ["canonical 31-mers", "per read against", "the panel;", "mates without", "partner dropped"]},
   {"id": "cn", "x": 565, "y": 256, "w": 170, "h": 100, "kind": "core", "title": "KIV-2-Kopien", "lines": ["2 x Mittel KIV-2 /", "Mittel Einzelkopie;", "95 %: 10-kb-Blöcke"], "title_en": "KIV-2 copies", "lines_en": ["2 x mean KIV-2 /", "mean single-copy;", "95 %: 10 kb blocks"]},
@@ -119,7 +119,7 @@ el('line',{x1,y1,x2,y2,stroke:'currentColor','stroke-width':1.2,'marker-end':'ur
 <table>
 <tr><th>Teil</th><th>Was es ist</th></tr>
 <tr><td>GRCh38-Fenster</td><td>chr6:160.450.000-160.700.000 aus GRCh38, im Programm enthalten. Darin liegt der KIV-2-Block mit 6 Kopien (Periode etwa 5,5 kb).</td></tr>
-<tr><td>KIV-2-31-mere</td><td>Die 31-mere, die im Fenster genau sechsmal mit KIV-2-Abstand vorkommen (2741), ohne die, die der Genomfilter verwirft.</td></tr>
+<tr><td>KIV-2-31-mere</td><td>Die 31-mere, die im Fenster genau sechsmal mit KIV-2-Abstand vorkommen, ohne die, die der Genomfilter verwirft: 2737 (ohne Filter 2741).</td></tr>
 <tr><td>Einzelkopie-31-mere</td><td>31-mere des LPA-Gens außerhalb des KIV-2-Blocks, die im ganzen GRCh38 nur einmal vorkommen; ihre Tiefe gilt als zwei Kopien.</td></tr>
 <tr><td>SNP-31-mere</td><td>Alle 31-mere über rs10455872, rs3798220 und rs41272114, je mit Referenz- und Variantenbase.</td></tr>
 <tr><td>Genomfilter</td><td>31-mere, die auch anderswo in GRCh38 vorkommen, fallen weg (<code>LPA_GENOME_FILTER</code>).</td></tr>
@@ -157,7 +157,7 @@ el('line',{x1,y1,x2,y2,stroke:'currentColor','stroke-width':1.2,'marker-end':'ur
 </table>
 
 <h2 id="stand">Stand der Validierung</h2>
-<p>Auf <span data-v="check.txt:lpa-wgs KIV-2:n">145</span> Prüfproben mit assemblierten Haplotypen (HPRC) liegt die KIV-2-Kopienzahl im Mittel <span data-v="check.txt:lpa-wgs KIV-2:MAE">0.75</span> Kopien neben der Wahrheit, bei KILDA <span data-v="check.txt:KILDA KIV-2:MAE">3.44</span> und beim Fenster von Genome 3.x <span data-v="check.txt:Genome 3.x window:MAE">33.84</span>. Auf eine Kopie genau: lpa-wgs <span data-v="check.txt:lpa-wgs KIV-2:within 1">104</span>, KILDA <span data-v="check.txt:KILDA KIV-2:within 1">5</span>. Auf <span data-v="dev.txt:lpa-wgs KIV-2:n">78</span> Entwicklungsproben: lpa-wgs <span data-v="dev.txt:lpa-wgs KIV-2:MAE">0.76</span>, KILDA <span data-v="dev.txt:KILDA KIV-2:MAE">3.59</span>.</p>
+<p>Auf <span data-v="check.txt:lpa-wgs KIV-2:n">145</span> Prüfproben mit assemblierten Haplotypen (HPRC) liegt die KIV-2-Kopienzahl im Mittel <span data-v="check.txt:lpa-wgs KIV-2:MAE">0.75</span> Kopien neben der Wahrheit, bei KILDA <span data-v="check.txt:KILDA KIV-2:MAE">3.44</span> und beim Fenster von Genome 3.x <span data-v="check.txt:Genome 3.x window:MAE">33.84</span>. Auf eine Kopie genau: lpa-wgs <span data-v="check.txt:lpa-wgs KIV-2:within 1">104</span>, KILDA <span data-v="check.txt:KILDA KIV-2:within 1">5</span>. Auf <span data-v="dev.txt:lpa-wgs KIV-2:n">78</span> Entwicklungsproben: lpa-wgs <span data-v="dev.txt:lpa-wgs KIV-2:MAE">0.76</span>, KILDA <span data-v="dev.txt:KILDA KIV-2:MAE">3.59</span>. Auf <span data-v="unseen.txt:lpa-wgs KIV-2:n">57</span> ungesehenen Proben (HGSVC3), einmal mit dem eingefrorenen Stand gemessen: lpa-wgs <span data-v="unseen.txt:lpa-wgs KIV-2:MAE">0.75</span>, KILDA <span data-v="unseen.txt:KILDA KIV-2:MAE">3.75</span>. Laufzeit am MacBook Air M5 mit HG002 30x: BAM 0,43 s, FASTQ-Paar 263 s mit 4 Threads; KILDA wie in Genome 3.x 5683 s und 2873 s.</p>
 <div class="note">Alle Zahlen dieser Seite stammen aus <code>validation/results</code>, geschrieben von <code>lpa-wgs-validate</code>; ein Test vergleicht sie.</div>
 </div>
 </body>
