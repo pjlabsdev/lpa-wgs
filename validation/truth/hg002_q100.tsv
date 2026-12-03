@@ -1,0 +1,3 @@
+# HG002 Q100 assembly hg002v1.1 (https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/HG002/assemblies/hg002v1.1.fasta.gz), chr6_MATERNAL/PATERNAL:158000000-166000000 via samtools faidx, lpa-wgs-validate truth
+HG002	1	ok	chr6_MATERNAL	8000001	0	14	14	2314/2741	rs10455872=A	rs3798220=T	rs41272114=C
+HG002	2	ok	chr6_PATERNAL	8000001	0	24	24	2370/2741	rs10455872=A	rs3798220=T	rs41272114=C
