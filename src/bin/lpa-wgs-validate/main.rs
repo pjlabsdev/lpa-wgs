@@ -2,6 +2,7 @@
 //! ratio) with the assembly truth. Every published accuracy number comes from this program.
 //!
 //! lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME]
+//! lpa-wgs-validate truth HAP.fa...   (one truth line per haplotype sequence, see truth())
 //!
 //! TRUTH.tsv: sample, haplotype (1/2), status (ok), contig, length, N bases, median, KIV-2 copies,
 //! agreement, then rsID=base for each variant. A sample counts only with both haplotypes ok.
@@ -102,8 +103,73 @@ impl Cn {
     }
 }
 
+/// Truth of one haplotype from its LPA region (assembly sequence between GRCh38 chr6:160 525 000
+/// and 160 685 000, plus strand; header ">SAMPLE.hH CONTIG:START-END STRAND"):
+/// - KIV-2 copies: the most frequent count, in the haplotype, of the 31-mers that occur exactly six
+///   times with KIV-2 spacing in the GRCh38 window (all of them, without the genome filter of the
+///   tool); "agree" is how many of them have that count.
+/// - variant alleles: the base between two exact 20-mer flanks of GRCh38 at the variant (the
+///   nearest flank pair that occurs exactly once in the haplotype), "?" if none does.
+fn truth(path: &str) -> String {
+    use lpawgs::db::{K, OFFSET, REF_KIV2, SNPS, kmers, window};
+    let t = read(path);
+    let mut l = t.lines();
+    let head = l.next().unwrap_or_else(|| die(&format!("{path}: empty")));
+    let seq: Vec<u8> = l.flat_map(|x| x.trim().bytes()).map(|b| b.to_ascii_uppercase()).collect();
+    let h: Vec<&str> = head.trim_start_matches('>').split_whitespace().collect();
+    let (sh, region) = (h.first().copied().unwrap_or(""), h.get(1).copied().unwrap_or(""));
+    let (sample, hap) = sh.rsplit_once(".h").unwrap_or_else(|| die(&format!("{path}: header {head}")));
+    let contig = region.rsplit_once(':').map_or(region, |x| x.0);
+    let w = window();
+    let mut at: HashMap<u64, Vec<usize>> = HashMap::new();
+    kmers(&w, |i, k| at.entry(k).or_default().push(i));
+    let six: Vec<u64> = at.iter().filter(|(_, v)| v.len() == REF_KIV2 && v.windows(2).all(|x| (5001..6000).contains(&(x[1] - x[0])))).map(|(k, _)| *k).collect();
+    let mut cnt: HashMap<u64, u32> = six.iter().map(|&k| (k, 0)).collect();
+    kmers(&seq, |_, k| {
+        if let Some(c) = cnt.get_mut(&k) {
+            *c += 1;
+        }
+    });
+    let mut hist: BTreeMap<u32, usize> = BTreeMap::new();
+    for c in cnt.values() {
+        *hist.entry(*c).or_default() += 1;
+    }
+    let (mode, agree) = hist.iter().max_by_key(|(c, n)| (**n, std::cmp::Reverse(**c))).map(|(c, n)| (*c, *n)).unwrap_or((0, 0));
+    let mut c6: Vec<u32> = cnt.values().copied().collect();
+    c6.sort_unstable();
+    let n = c6.len();
+    let med = if n == 0 { 0.0 } else if n % 2 == 1 { c6[n / 2] as f64 } else { (c6[n / 2 - 1] + c6[n / 2]) as f64 / 2.0 };
+    const F: usize = 20;
+    let find = |pat: &[u8]| -> Vec<usize> { seq.windows(pat.len()).enumerate().filter(|(_, x)| *x == pat).map(|(i, _)| i).collect() };
+    let mut alle = vec![];
+    for s in SNPS {
+        let i = s.pos - OFFSET;
+        let mut b = '?';
+        'off: for d in 0..10 {
+            let left = &w[i - d - F..i - d];
+            let right = &w[i + 1 + d..i + 1 + d + F];
+            let (fl, fr) = (find(left), find(right));
+            if fl.len() == 1 && fr.len() == 1 && fr[0] == fl[0] + F + 2 * d + 1 {
+                b = seq[fl[0] + F + d] as char;
+                break 'off;
+            }
+        }
+        alle.push(format!("{}={b}", s.id));
+    }
+    let nn = seq.iter().filter(|&&b| b == b'N').count();
+    let _ = K;
+    let med = if med.fract() == 0.0 { format!("{}", med as u64) } else { format!("{med}") };
+    format!("{sample}\t{hap}\tok\t{contig}\t{}\t{nn}\t{med}\t{mode}\t{agree}/{}\t{}", seq.len(), six.len(), alle.join("\t"))
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
+    if a.first().map(|x| x.as_str()) == Some("truth") {
+        for p in &a[1..] {
+            println!("{}", truth(p));
+        }
+        return;
+    }
     let opt = |k: &str| a.iter().position(|x| x == k).map(|i| a.get(i + 1).cloned().unwrap_or_else(|| die(&format!("{k} needs a value"))));
     if a.is_empty() || a.iter().any(|x| x == "-h" || x == "--help") {
         println!("lpa-wgs-validate --truth TRUTH.tsv --samples LIST --lpa DIR [--kilda DIR] [--g3 DIR] [--name NAME]");

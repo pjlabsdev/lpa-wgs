@@ -63,28 +63,37 @@ fn main() {
         errors::fail("LW-E018", &format!("single-copy LPA 31-mer depth {:.2}: too low for a copy number", cnv.norm_depth));
     }
     let g = cn::genotypes(&counts);
-    let split = cn::allele_split(&cnv, &counts);
+    // LPA_ALLELES=0: no allele split, output byte-identical to the version without it
+    let alleles_on = std::env::var("LPA_ALLELES").as_deref() != Ok("0");
+    let split = if alleles_on { cn::allele_split(&cnv, &counts) } else { None };
     let sample = std::path::Path::new(&out).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let mut tsv = String::from("sample\tkiv2_copies\tkiv2_low95\tkiv2_high95\tnorm_depth\tkiv2_smaller_allele\tkiv2_larger_allele");
+    let mut tsv = String::from("sample\tkiv2_copies\tkiv2_low95\tkiv2_high95\tnorm_depth");
+    if alleles_on {
+        tsv += "\tkiv2_smaller_allele\tkiv2_larger_allele";
+    }
     for x in &g {
         tsv += &format!("\t{0}\t{0}_ref\t{0}_alt\t{0}_gq", x.id);
     }
     tsv += &format!("\n{sample}\t{:.2}\t{:.2}\t{:.2}\t{:.2}", cnv.kiv2, cnv.low, cnv.high, cnv.norm_depth);
-    match &split {
-        Some(a) => tsv += &format!("\t{:.1}\t{:.1}", a.smaller, a.larger),
-        None => tsv += "\tNA\tNA",
+    match (&split, alleles_on) {
+        (Some(a), _) => tsv += &format!("\t{:.1}\t{:.1}", a.smaller, a.larger),
+        (None, true) => tsv += "\tNA\tNA",
+        (None, false) => {}
     }
     for x in &g {
         tsv += &format!("\t{}\t{}\t{}\t{}", x.call, x.ref_depth, x.alt_depth, x.quality);
     }
     tsv += "\n";
-    let j = json!({
+    let mut j = json!({
         "schema": "genome.lpa.v1",
         "tool": "lpa-wgs", "version": env!("CARGO_PKG_VERSION"),
         "sample": sample, "input": input_desc, "read_pairs": counts.pairs,
         "kiv2": cnv, "kiv2_alleles": split, "variants": g,
         "seconds": t0.elapsed().as_secs_f64(),
     });
+    if !alleles_on {
+        j.as_object_mut().unwrap().shift_remove("kiv2_alleles");
+    }
     let w = |p: String, s: String| std::fs::write(&p, s).unwrap_or_else(|e| errors::fail("LW-E020", &format!("{p}: {e}")));
     w(format!("{out}.tsv"), tsv);
     w(format!("{out}.json"), serde_json::to_string_pretty(&j).unwrap() + "\n");
