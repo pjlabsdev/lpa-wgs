@@ -18,8 +18,9 @@ the blood.
 - **Alleles:** 580 31-mers that only part of the KIV-2 alleles carry; two peaks at p and 1−p give
   the split.
 - **Variants:** binomial genotypes from the 31-mers around each site.
-- **Output:** `PREFIX.tsv`, `PREFIX.json` (`genome.lpa.v1`), a result page `PREFIX.html` in German
-  and English, the report part `PREFIX.report.json` for Genome, and a run log with every decision
+- **Output:** `PREFIX.tsv`, `PREFIX.json` (`genome.lpa.v1`), the measurements behind it
+  `PREFIX.details.json`, a result page `PREFIX.html` in German and English with the tabs "Result"
+  and "Details" and figures of every core result, the report part `PREFIX.report.json` for Genome, and a run log with every decision
   and stable error codes. MCP server: `lpa-wgs mcp`.
 
 ## Validation

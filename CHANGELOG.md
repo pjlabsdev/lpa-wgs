@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Result page as in kir-wgs and hla-wgs: tabs "Result" and "Details"; new figures of the LPA gene
+  with the depth per 10 kb block, of the reads per variant, of the allele markers with the split,
+  and of the KIV-2 copies along the repeat unit; the details tab adds the block depths, the 31-mer
+  counts per variant, the read and 31-mer hits, the decisions of the program and the parameters.
+  The language switch and the tabs work without JavaScript (macOS preview); in 0.1.0 the language
+  buttons did nothing there.
+- New file `PREFIX.details.json` (schema `genome.lpa.details.v1`) with these measurements.
+  `PREFIX.json` (`genome.lpa.v1`) and `PREFIX.tsv` are unchanged, byte for byte.
+
 - Comparison only with KILDA, the tool lpa-wgs replaces: `lpa-wgs-validate` has no `--g3` option any
   more, and the depth-window ratio is gone from the result tables, README, report and function
   figure. No lpa-wgs or KILDA number changes.

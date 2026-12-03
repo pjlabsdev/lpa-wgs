@@ -36,12 +36,12 @@ body{margin:0;background:var(--bg);color:var(--fg);font:400 14px/1.6 'IBM Plex M
 .bar-in{max-width:1000px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{font-weight:500;letter-spacing:.02em;font-size:13px}.brand i{font-style:normal;color:var(--acc-t)}
 .seg{display:inline-flex;background:var(--soft);border:1px solid var(--hair);border-radius:999px;padding:3px;gap:2px}
-.seg button{font:inherit;font-size:12px;font-weight:500;background:none;border:0;border-radius:999px;color:var(--soft-fg);padding:5px 14px;cursor:pointer;transition:background 140ms var(--ease),color 140ms var(--ease)}
-.seg button:hover{color:var(--fg)}
-body[data-lang=de] nav.lang button[data-set=de],body[data-lang=en] nav.lang button[data-set=en],body[data-tab=r] nav.tabs button[data-tab=r],body[data-tab=d] nav.tabs button[data-tab=d]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(20,20,19,.12)}
+.seg button,.seg label{font:inherit;font-size:12px;font-weight:500;background:none;border:0;border-radius:999px;color:var(--soft-fg);padding:5px 14px;cursor:pointer;transition:background 140ms var(--ease),color 140ms var(--ease)}
+.seg button:hover,.seg label:hover{color:var(--fg)}
+body:has(#L-de:checked) nav.lang label[for=L-de],body:has(#L-en:checked) nav.lang label[for=L-en],body:has(#T-r:checked) nav.tabs label[for=T-r],body:has(#T-d:checked) nav.tabs label[for=T-d]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(20,20,19,.12)}
 main{max-width:1000px;margin:0 auto;padding:40px 24px 64px}
-body[data-lang=de] main.l-en,body[data-lang=en] main.l-de{display:none}
-body[data-tab=r] section.tab-d,body[data-tab=d] section.tab-r{display:none}
+input.sw{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}body:has(#L-de:checked) main.l-en,body:has(#L-en:checked) main.l-de{display:none}
+body:has(#T-r:checked) section.tab-d,body:has(#T-d:checked) section.tab-r{display:none}body:has(input.sw:focus-visible) .seg{outline:2px solid var(--acc);outline-offset:2px}
 .eyebrow{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--acc-t);margin-bottom:8px}
 h1{font-size:30px;line-height:1.2;font-weight:500;margin:0;letter-spacing:-.01em}
 h2{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--soft-fg);margin:40px 0 12px}
@@ -115,16 +115,17 @@ svg .rb.r-gene{fill:var(--soft-fg)}svg .rb.r-3{fill:var(--f1)}svg .rb.r-5{fill:v
 footer{margin-top:48px;border-top:1px solid var(--line);padding-top:18px;color:var(--soft-fg);font-size:12px}
 footer p{margin:6px 0}
 @page{size:A4;margin:16mm 14mm 18mm;@bottom-right{content:counter(page) ' / ' counter(pages);font:400 9px 'IBM Plex Mono',monospace;color:#6E6C63}@bottom-left{content:'lpa-wgs · RUO';font:400 9px 'IBM Plex Mono',monospace;color:#6E6C63}}
-@media print{.bar,nav.tabs{display:none}summary:after{display:none}#tt{display:none}.tip{text-decoration:none}:root{--bg:#fff;--surface:#fff;--fg:#141413;--mut:#3F3E38;--soft-fg:#6E6C63;--line:#D8D5C7;--hair:rgba(216,213,199,.78);--acc-t:#B34D30;--ok:#248A3D;--okdot:#34C759;--warn:#B34D30;--soft:#F2F0E8;--f1:#C2410C;--f2:#9A7400;--f3:#4D7C0F;--f4:#0E7490;--shadow:none}main{padding:0;max-width:none}a{color:inherit}tr,summary,.kv,svg{break-inside:avoid}h2,h4{break-after:avoid}body{font-size:11px}.card,.panel,details,.legend{box-shadow:none}.head{grid-template-columns:repeat(4,1fr)}}
+@media print{.bar,nav.tabs{display:none}section.tab-r,section.tab-d{display:block!important}section.tab-d{break-before:page}summary:after{display:none}#tt{display:none}.tip{text-decoration:none}:root{--bg:#fff;--surface:#fff;--fg:#141413;--mut:#3F3E38;--soft-fg:#6E6C63;--line:#D8D5C7;--hair:rgba(216,213,199,.78);--acc-t:#B34D30;--ok:#248A3D;--okdot:#34C759;--warn:#B34D30;--soft:#F2F0E8;--f1:#C2410C;--f2:#9A7400;--f3:#4D7C0F;--f4:#0E7490;--shadow:none}main{padding:0;max-width:none}a{color:inherit}tr,summary,.kv,svg{break-inside:avoid}h2,h4{break-after:avoid}body{font-size:11px}.card,.panel,details,.legend{box-shadow:none}.head{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:720px){.cards{grid-template-columns:repeat(2,1fr)}h1{font-size:24px}.panel,details{padding-left:14px;padding-right:14px}#tt{max-width:calc(100vw - 16px)}.head{grid-template-columns:repeat(2,1fr)}.head div:nth-child(4n){border-right:1px solid var(--hair)}.head div:nth-child(2n){border-right:0}.head div:nth-last-child(-n+4){border-bottom:1px solid var(--hair)}.head div:nth-last-child(-n+2){border-bottom:0}}
 "#;
 
 const JS: &str = r#"
-function aria(){document.querySelectorAll('nav.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===document.body.dataset.lang));document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===document.body.dataset.tab))}
-function setL(l){document.body.dataset.lang=l;document.documentElement.lang=l;aria();try{localStorage.setItem('lpa-wgs-lang',l)}catch(e){}}
-try{const s=localStorage.getItem('lpa-wgs-lang');if(s==='de'||s==='en')setL(s)}catch(e){}
-document.querySelectorAll('nav.lang button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.set)));
-document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.tab=b.dataset.tab;aria();scrollTo(0,0)}));
+// the switches work without JavaScript (radio fields and CSS); the script only remembers the language
+const L=document.getElementById('L-de'),E=document.getElementById('L-en');
+try{const s=localStorage.getItem('lpa-wgs-lang');if(s==='de')L.checked=true;if(s==='en')E.checked=true}catch(e){}
+function lang(){const l=L.checked?'de':'en';document.documentElement.lang=l;try{localStorage.setItem('lpa-wgs-lang',l)}catch(e){}}
+[L,E].forEach(x=>x.addEventListener('change',lang));lang();
+document.querySelectorAll('#T-r,#T-d').forEach(x=>x.addEventListener('change',()=>scrollTo(0,0)));
 const tt=document.createElement('div');tt.id='tt';tt.setAttribute('role','tooltip');document.body.appendChild(tt);let cur=null;
 function showT(el){cur=el;tt.textContent=el.dataset.tip;tt.classList.add('on');const r=el.getBoundingClientRect(),w=tt.offsetWidth,h=tt.offsetHeight;let x=Math.min(Math.max(8,r.left),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);tt.style.left=x+'px';tt.style.top=y+'px'}
 function hideT(){cur=null;tt.classList.remove('on')}
@@ -132,7 +133,6 @@ document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;co
 document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(el)showT(el)});document.addEventListener('focusout',hideT);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-tip]');if(el&&el.tagName!=='A')showT(el);else if(!el)hideT()});
 addEventListener('scroll',hideT,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')hideT()});
-aria();
 addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));
 "#;
 
@@ -201,7 +201,175 @@ fn kiv2_plot(rep: &Value, de: bool) -> String {
     s
 }
 
-fn one(rep: &Value, part: &Value, de: bool) -> String {
+/// x of a GRCh38 position in the window on a scale from `l` to `l + w`
+fn gx(p: f64, w0: f64, w1: f64, l: f64, w: f64) -> f64 {
+    l + (p - w0).clamp(0.0, w1 - w0) / (w1 - w0) * w
+}
+
+fn num(v: &Value) -> f64 {
+    v.as_f64().unwrap_or(0.0)
+}
+
+/// gene map of the window (LPA, its KIV-2 block with the six copies of GRCh38, the three variants)
+/// over the depth of the 10-kb blocks of the single-copy 31-mers on the same positions
+fn fig_map(det: &Value, rep: &Value, de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let m = &det["map"];
+    let (w0, w1) = (num(&m["window"][0]), num(&m["window"][1]));
+    let (w, l, pw) = (860.0, 70.0, 770.0);
+    let x = |p: f64| gx(p, w0, w1, l, pw);
+    let h = 320.0;
+    let mut s = format!("<svg viewBox=\"0 0 {w} {h}\" width=\"{w}\" role=\"img\" aria-label=\"{}\">", t("Genkarte von LPA und Tiefe je 10-kb-Block", "Gene map of LPA and depth per 10 kb block"));
+    // track: variants (labels in rows so that neighbours do not overlap)
+    let vars = rep["variants"].as_array().cloned().unwrap_or_default();
+    let mut vx: Vec<(f64, String, bool)> = vars.iter().map(|v| (x(num(&v["pos_grch38"])), v["id"].as_str().unwrap_or("").to_string(), v["alt_alleles"].as_u64().unwrap_or(0) > 0)).collect();
+    vx.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let gy = 78.0;
+    let mut last = f64::MIN;
+    let mut row = 0;
+    for (px, id, carried) in &vx {
+        row = if px - last < 90.0 { row + 1 } else { 0 };
+        last = *px;
+        let ly = 16.0 + row as f64 * 16.0;
+        s.push_str(&format!("<line class=\"sep\" x1=\"{px:.1}\" y1=\"{:.1}\" x2=\"{px:.1}\" y2=\"{}\"/><text class=\"vl{}\" x=\"{px:.1}\" y=\"{ly:.1}\" text-anchor=\"middle\">{}</text>", ly + 4.0, gy - 10.0, if *carried { " bad" } else { "" }, esc(id)));
+    }
+    // track: window, gene, KIV-2 block, copies
+    s.push_str(&format!("<text class=\"axt\" x=\"0\" y=\"{}\">LPA</text><line class=\"grid\" x1=\"{l}\" y1=\"{gy}\" x2=\"{}\" y2=\"{gy}\"/>", gy + 4.0, l + pw));
+    let (g0, g1) = (x(num(&m["lpa_gene"][0])), x(num(&m["lpa_gene"][1])));
+    s.push_str(&format!("<rect class=\"gb a\" x=\"{g0:.1}\" y=\"{}\" width=\"{:.1}\" height=\"20\" rx=\"3\"/>", gy - 10.0, g1 - g0));
+    let (k0, k1) = (x(num(&m["kiv2_block"][0])), x(num(&m["kiv2_block"][1])));
+    s.push_str(&format!("<rect class=\"gb b\" x=\"{k0:.1}\" y=\"{}\" width=\"{:.1}\" height=\"20\" rx=\"3\"/>", gy - 10.0, k1 - k0));
+    for c in m["kiv2_copies_grch38"].as_array().cloned().unwrap_or_default() {
+        let cx = x(num(&c));
+        s.push_str(&format!("<line class=\"fw\" x1=\"{cx:.1}\" y1=\"{}\" x2=\"{cx:.1}\" y2=\"{}\"/>", gy - 6.0, gy + 6.0));
+    }
+    s.push_str(&format!(
+        "<text class=\"gc\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{} {:.1}</text>",
+        (k0 + k1) / 2.0,
+        gy + 26.0,
+        t("KIV-2-Block:", "KIV-2 block:"),
+        num(&rep["kiv2"]["kiv2"])
+    ));
+    s.push_str(&format!("<text class=\"gc\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{}</text>", (g0 + k0) / 2.0, gy + 26.0, t("Einzelkopie-Teil", "single-copy part")));
+    // track: block depths
+    let blocks = det["blocks"].as_array().cloned().unwrap_or_default();
+    let used: Vec<f64> = blocks.iter().filter(|b| b["used"] == true).map(|b| num(&b["depth"])).collect();
+    let mean = if used.is_empty() { 0.0 } else { used.iter().sum::<f64>() / used.len() as f64 };
+    let top = blocks.iter().map(|b| num(&b["depth"])).fold(mean * 1.3, f64::max).max(1.0);
+    let (by0, by1) = (160.0, 280.0);
+    let y = |v: f64| by1 - v / top * (by1 - by0);
+    s.push_str(&format!("<text class=\"axt\" x=\"0\" y=\"{}\">{}</text>", by0 - 22.0, t("TIEFE JE 10 KB", "DEPTH PER 10 KB")));
+    for f in [0.0, 0.5, 1.0] {
+        let v = top * f;
+        s.push_str(&format!("<line class=\"grid\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/><text class=\"ax\" x=\"{}\" y=\"{:.1}\" text-anchor=\"end\">{v:.0}</text>", y(v), l + pw, y(v), l - 6.0, y(v) + 4.0));
+    }
+    for b in &blocks {
+        let (bx0, bx1) = (x(num(&b["start"])), x(num(&b["end"]) + 1.0));
+        let d = num(&b["depth"]);
+        let cls = if b["used"] == true { "bk" } else { "bk off" };
+        s.push_str(&format!("<rect class=\"{cls}\" x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\"/>", bx0 + 1.0, y(d), (bx1 - bx0 - 2.0).max(1.0), by1 - y(d)));
+    }
+    s.push_str(&format!("<line class=\"mean\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/>", y(mean), l + pw, y(mean)));
+    // axis in Mb
+    let mut p = (w0 / 50_000.0).ceil() * 50_000.0;
+    while p <= w1 {
+        let px = x(p);
+        s.push_str(&format!("<line class=\"grid\" x1=\"{px:.1}\" y1=\"{by1}\" x2=\"{px:.1}\" y2=\"{}\"/><text class=\"ax\" x=\"{px:.1}\" y=\"{}\" text-anchor=\"middle\">{:.2}</text>", by1 + 5.0, by1 + 18.0, p / 1e6));
+        p += 50_000.0;
+    }
+    s.push_str(&format!("<text class=\"axt\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{}</text></svg>", l + pw / 2.0, h - 4.0, t("CHR6, GRCH38, MB", "CHR6, GRCH38, MB")));
+    s
+}
+
+/// reads for the reference and the variant base at each of the three sites
+fn fig_votes(det: &Value, rep: &Value, de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let vars = det["variants"].as_array().cloned().unwrap_or_default();
+    let calls = rep["variants"].as_array().cloned().unwrap_or_default();
+    let (w, l, pw) = (860.0, 120.0, 600.0);
+    let h = 40.0 + vars.len() as f64 * 44.0;
+    let max = vars.iter().map(|v| num(&v["reads_ref"]) + num(&v["reads_alt"])).fold(1.0, f64::max);
+    let mut s = format!("<svg viewBox=\"0 0 {w} {h}\" width=\"{w}\" role=\"img\" aria-label=\"{}\">", t("Reads je Variante", "Reads per variant"));
+    for (i, v) in vars.iter().enumerate() {
+        let y = 20.0 + i as f64 * 44.0;
+        let (r, a) = (num(&v["reads_ref"]), num(&v["reads_alt"]));
+        let (wr, wa) = (r / max * pw, a / max * pw);
+        s.push_str(&format!("<text class=\"gt\" x=\"0\" y=\"{}\">{}</text>", y + 15.0, esc(v["id"].as_str().unwrap_or(""))));
+        s.push_str(&format!("<rect class=\"vr\" x=\"{l}\" y=\"{y}\" width=\"{wr:.1}\" height=\"20\" rx=\"3\"/><rect class=\"va\" x=\"{:.1}\" y=\"{y}\" width=\"{wa:.1}\" height=\"20\" rx=\"3\"/>", l + wr));
+        let call = calls.iter().find(|c| c["id"] == v["id"]).map(|c| val(&c["call"])).unwrap_or_default();
+        s.push_str(&format!("<text class=\"gc\" x=\"{:.1}\" y=\"{}\">{r:.0} / {a:.0} · {}</text>", l + wr + wa + 10.0, y + 15.0, esc(&call)));
+    }
+    s.push_str(&format!("<text class=\"axt\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{}</text></svg>", l + pw / 2.0, h - 4.0, t("READS: REFERENZ / VARIANTE · GENOTYP", "READS: REFERENCE / VARIANT · GENOTYPE")));
+    s
+}
+
+/// allele markers per fraction of the KIV-2 depth; a split shows as two peaks at p and 1 - p
+fn fig_markers(det: &Value, de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let a = &det["alleles"];
+    let hist: Vec<f64> = a["histogram"].as_array().cloned().unwrap_or_default().iter().map(num).collect();
+    let (w, l, pw, y0, y1) = (860.0, 60.0, 780.0, 20.0, 190.0);
+    let h = 230.0;
+    // the outer bins (markers absent or in every copy) dwarf the rest: scale to the inner ones
+    let inner = hist.iter().enumerate().filter(|(i, _)| (4..46).contains(i)).map(|(_, v)| *v).fold(4.0, f64::max) * 1.15;
+    let y = |v: f64| y1 - v.min(inner) / inner * (y1 - y0);
+    let bw = pw / hist.len().max(1) as f64;
+    let mut s = format!("<svg viewBox=\"0 0 {w} {h}\" width=\"{w}\" role=\"img\" aria-label=\"{}\">", t("Verteilung der Allel-Marker", "Distribution of the allele markers"));
+    let xo = |f: f64| l + f * pw;
+    s.push_str(&format!("<rect class=\"band\" x=\"{l}\" y=\"{y0}\" width=\"{:.1}\" height=\"{}\"/><rect class=\"band\" x=\"{:.1}\" y=\"{y0}\" width=\"{:.1}\" height=\"{}\"/>", 0.08 * pw, y1 - y0, xo(0.92), 0.08 * pw, y1 - y0));
+    for (i, v) in hist.iter().enumerate() {
+        let bx = l + i as f64 * bw;
+        s.push_str(&format!("<rect class=\"bk\" x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\"/>", bx + 1.0, y(*v), bw - 2.0, y1 - y(*v)));
+        if *v > inner {
+            s.push_str(&format!("<text class=\"ax\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{v:.0}</text>", bx + bw / 2.0, y0 - 6.0));
+        }
+    }
+    if let Some(p) = a["split_fraction"].as_f64() {
+        for f in [p, 1.0 - p] {
+            s.push_str(&format!("<line class=\"pk\" x1=\"{:.1}\" y1=\"{y0}\" x2=\"{:.1}\" y2=\"{y1}\"/>", xo(f), xo(f)));
+        }
+    }
+    for f in [0.0, 0.25, 0.5, 0.75, 1.0] {
+        s.push_str(&format!("<text class=\"ax\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{f:.2}</text>", xo(f), y1 + 16.0));
+    }
+    s.push_str(&format!("<text class=\"axt\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{}</text></svg>", l + pw / 2.0, h - 4.0, t("ANTEIL AN DER KIV-2-TIEFE", "FRACTION OF THE KIV-2 DEPTH")));
+    s
+}
+
+/// copies estimated along the KIV-2 repeat unit (median per 250 bases) against the total
+fn fig_profile(det: &Value, rep: &Value, de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let bins = det["kiv2_profile"]["bins"].as_array().cloned().unwrap_or_default();
+    let unit = num(&det["map"]["kiv2_unit"]).max(1.0);
+    let cn = num(&rep["kiv2"]["kiv2"]);
+    let (w, l, pw, y0, y1) = (860.0, 60.0, 780.0, 16.0, 170.0);
+    let h = 210.0;
+    let top = bins.iter().filter_map(|b| b["copies"].as_f64()).fold(cn * 1.5, f64::max).max(1.0);
+    let y = |v: f64| y1 - v / top * (y1 - y0);
+    let bw = num(&det["kiv2_profile"]["bin"]);
+    let mut s = format!("<svg viewBox=\"0 0 {w} {h}\" width=\"{w}\" role=\"img\" aria-label=\"{}\">", t("KIV-2-Kopien entlang der Wiederholung", "KIV-2 copies along the repeat"));
+    for f in [0.0, 0.5, 1.0] {
+        let v = top * f;
+        s.push_str(&format!("<line class=\"grid\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/><text class=\"ax\" x=\"{}\" y=\"{:.1}\" text-anchor=\"end\">{v:.0}</text>", y(v), l + pw, y(v), l - 6.0, y(v) + 4.0));
+    }
+    s.push_str(&format!("<line class=\"mean\" x1=\"{l}\" y1=\"{:.1}\" x2=\"{}\" y2=\"{:.1}\"/>", y(cn), l + pw, y(cn)));
+    for b in &bins {
+        if let Some(c) = b["copies"].as_f64() {
+            let bx = l + num(&b["start"]) / unit * pw;
+            let ww = (bw / unit * pw - 2.0).max(1.0);
+            s.push_str(&format!("<rect class=\"bk\" x=\"{:.1}\" y=\"{:.1}\" width=\"{ww:.1}\" height=\"{:.1}\"/>", bx + 1.0, y(c), y1 - y(c)));
+        }
+    }
+    let mut p = 0.0;
+    while p <= unit {
+        s.push_str(&format!("<text class=\"ax\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{:.0}</text>", l + p / unit * pw, y1 + 16.0, p));
+        p += 1000.0;
+    }
+    s.push_str(&format!("<text class=\"axt\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{}</text></svg>", l + pw / 2.0, h - 4.0, t("POSITION IN DER KIV-2-WIEDERHOLUNG (BASEN)", "POSITION IN THE KIV-2 REPEAT (BASES)")));
+    s
+}
+
+fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> String {
     let m = part["messages"][if de { "de" } else { "en" }].as_str().unwrap_or("").to_string();
     let r = |t: &Value| esc(&crate::report::resolve(&m, t));
     let k = |key: &str| r(&json!({"key": key}));
@@ -245,6 +413,15 @@ fn one(rep: &Value, part: &Value, de: bool) -> String {
         o.push_str(&format!("<div><span>{a}</span><b>{b}</b></div>"));
     }
     o.push_str("</div>\n");
+    let has_det = det.is_object();
+    if has_det {
+        o.push_str(&format!(
+            "<nav class=\"tabs seg\"><label for=\"T-r\" data-tab=\"r\">{}</label><label for=\"T-d\" data-tab=\"d\">{}</label></nav>\n",
+            t("Ergebnis", "Result"),
+            t("Details", "Details")
+        ));
+    }
+    o.push_str("<section class=\"tab-r\">\n");
 
     // cards
     let card = |w: bool, big: String, label: String| format!("<div class=\"card{}\"><b>{big}</b><span>{label}</span></div>", if w { " w" } else { "" });
@@ -294,6 +471,38 @@ fn one(rep: &Value, part: &Value, de: bool) -> String {
         )
     ));
 
+    if has_det {
+        o.push_str(&format!(
+            "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"a\"></i>{}</span><span><i class=\"b\"></i>{}</span><span><i class=\"fw\"></i>{}</span><span><i class=\"bkk\"></i>{}</span><span><i class=\"bko\"></i>{}</span><span><i class=\"mn\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
+            t("LPA-Gen und Tiefe", "LPA gene and depth"),
+            fig_map(det, rep, de),
+            t("LPA-Gen", "LPA gene"),
+            t("KIV-2-Block", "KIV-2 block"),
+            t("KIV-2-Kopie in GRCh38", "KIV-2 copy in GRCh38"),
+            t("Tiefe je 10-kb-Block", "depth per 10 kb block"),
+            t("Block mit zu wenig 31-meren, nicht verwendet", "block with too few 31-mers, not used"),
+            t("Mittel", "mean"),
+            t(
+                "Oben die Lage im Fenster von GRCh38; Varianten, die diese Probe trägt, sind orange. Unten die mittlere Zählung der Einzelkopie-31-mere je 10-kb-Block: Ihre Schwankung um das Mittel bestimmt die Breite des 95-%-Intervalls. Der KIV-2-Block selbst hat keine Einzelkopie-31-mere; seine Kopien folgen aus seiner Tiefe im Verhältnis zu diesem Mittel.",
+                "Top: position in the GRCh38 window; variants this sample carries are orange. Bottom: mean count of the single-copy 31-mers per 10 kb block: their spread around the mean sets the width of the 95 % interval. The KIV-2 block itself has no single-copy 31-mers; its copies follow from its depth relative to this mean."
+            )
+        ));
+        o.push_str(&format!(
+            "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"vr\"></i>{}</span><span><i class=\"va\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
+            t("Reads je Variante", "Reads per variant"),
+            fig_votes(det, rep, de),
+            t("Reads mit Referenzbase", "reads with the reference base"),
+            t("Reads mit Variante", "reads with the variant"),
+            t(
+                "Jeder Read zählt einmal, für die Base, die die meisten seiner 31-mere an der Stelle tragen. 0/0: fast nur Referenz, 0/1: etwa halb und halb, 1/1: fast nur Variante.",
+                "Every read counts once, for the base most of its 31-mers at the site carry. 0/0: nearly only reference, 0/1: about half and half, 1/1: nearly only variant."
+            )
+        ));
+        if al.is_object() {
+            o.push_str(&format!("<h2>{}</h2>\n<div class=\"panel fig\">{}{}</div>\n", t("Trennung der Allele", "Split of the alleles"), fig_markers(det, de), markers_note(de)));
+        }
+    }
+
     // tables of the report part
     for x in list(&part["results"]).iter().filter(|x| x["kind"] == "table") {
         o.push_str(&format!("<h2>{}</h2>\n<div class=\"panel\"><table><thead><tr>", r(&x["title"])));
@@ -340,6 +549,10 @@ fn one(rep: &Value, part: &Value, de: bool) -> String {
         o.push_str(&format!("<li>{}{}</li>", esc(x["apa"].as_str().unwrap_or("")), if link.is_empty() { String::new() } else { format!(" <a href=\"{}\">{}</a>", esc(&link), esc(&link)) }));
     }
     o.push_str("</ul></div>\n");
+    o.push_str("</section>\n");
+    if has_det {
+        o.push_str(&details_tab(rep, det, log, de));
+    }
     let cite = if DOI.is_empty() { format!("<a href=\"{REPO}\">{REPO}</a>") } else { format!("DOI <a href=\"https://doi.org/{DOI}\">{DOI}</a>") };
     o.push_str(&format!(
         "<footer><p>lpa-wgs {} · {} · {} {} · crc32 {}</p></footer>\n",
@@ -352,17 +565,163 @@ fn one(rep: &Value, part: &Value, de: bool) -> String {
     o
 }
 
+fn markers_note(de: bool) -> String {
+    format!(
+        "<div class=\"keys\"><span><i class=\"bkk\"></i>{}</span><span><i class=\"pkk\"></i>{}</span><span><i class=\"band\"></i>{}</span></div><p class=\"note\">{}</p>",
+        if de { "Allel-Marker je Anteil" } else { "allele markers per fraction" },
+        if de { "Trennung p und 1 − p" } else { "split p and 1 − p" },
+        if de { "nicht gewertet (unter 0,08, über 0,92)" } else { "not counted (below 0.08, above 0.92)" },
+        if de {
+            "Ein Marker, der in allen Kopien des einen Allels steckt und im anderen fehlt, zählt beim Anteil p = Kopien dieses Allels / alle Kopien. Häufen sich Marker bei p und bei 1 − p, trennt das Programm die Kopien so auf die Allele auf; ohne zwei Gipfel bleibt die Aufteilung offen. Balken über dem Rand sind abgeschnitten, ihre Zahl steht darüber."
+        } else {
+            "A marker that is in all copies of one allele and missing in the other counts at fraction p = copies of that allele / all copies. When markers pile up at p and at 1 − p, the program splits the copies between the alleles that way; without two peaks the split stays open. Bars above the frame are cut, their number is written above."
+        }
+    )
+}
+
+/// the tab "Details": the measurements behind every result, the decisions of the run and its parameters
+fn details_tab(rep: &Value, det: &Value, log: &[Value], de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let empty = vec![];
+    let list = |v: &Value| v.as_array().unwrap_or(&empty).clone();
+    let mut o = String::from("<section class=\"tab-d\">\n");
+    let table = |o: &mut String, head: &[&str], rows: Vec<Vec<String>>| {
+        o.push_str("<div class=\"panel\"><table><thead><tr>");
+        for h in head {
+            o.push_str(&format!("<th>{h}</th>"));
+        }
+        o.push_str("</tr></thead><tbody>");
+        for r in rows {
+            o.push_str("<tr>");
+            for (i, c) in r.iter().enumerate() {
+                let n = i > 0 && c.trim_start_matches('-').chars().next().is_some_and(|ch| ch.is_ascii_digit());
+                o.push_str(&format!("<td class=\"{}\">{c}</td>", if i == 0 { "g" } else if n { "n" } else { "" }));
+            }
+            o.push_str("</tr>");
+        }
+        o.push_str("</tbody></table></div>\n");
+    };
+
+    o.push_str(&format!(
+        "<h2>{}</h2>\n<div class=\"panel fig\">{}<div class=\"keys\"><span><i class=\"bkk\"></i>{}</span><span><i class=\"mn\"></i>{}</span></div><p class=\"note\">{}</p></div>\n",
+        t("KIV-2-Kopien entlang der Wiederholung", "KIV-2 copies along the repeat"),
+        fig_profile(det, rep, de),
+        t("Kopien je 250 Basen (Median der 31-mere)", "copies per 250 bases (median of the 31-mers)"),
+        t("Ergebnis beider Chromosomen", "result of both chromosomes"),
+        t(
+            "Jedes KIV-2-31-mer schätzt die Kopien für sich: 2 × Zählung / Einzelkopie-Tiefe. Liegen die Balken gleichmäßig um das Ergebnis, ist jeder Teil der Wiederholung in allen Kopien gleich oft da. Einbrüche zeigen Stellen, an denen sich die Kopien dieser Probe von GRCh38 unterscheiden; sie gehen ins Mittel ein.",
+            "Each KIV-2 31-mer estimates the copies on its own: 2 × count / single-copy depth. When the bars lie evenly around the result, every part of the repeat is present equally often in all copies. Dips show places where the copies of this sample differ from GRCh38; they enter the mean."
+        )
+    ));
+
+    let a = &det["alleles"];
+    o.push_str(&format!("<h2>{}</h2>\n<div class=\"panel fig\">{}{}</div>\n", t("Allel-Marker", "Allele markers"), fig_markers(det, de), markers_note(de)));
+    table(
+        &mut o,
+        &[t("Größe", "Quantity"), t("Wert", "Value")],
+        vec![
+            vec![t("Trennung eingeschaltet (LPA_ALLELES)", "split switched on (LPA_ALLELES)").into(), if a["on"] == true { "✓".into() } else { "✗".into() }],
+            vec![t("Allel-Marker im Programm", "allele markers in the program").into(), val(&a["markers"])],
+            vec![t("Anteil p des kleineren Allels", "fraction p of the smaller allele").into(), a["split_fraction"].as_f64().map(|p| format!("{p:.3}")).unwrap_or("-".into())],
+            vec![t("Marker im schwächeren Gipfel (mindestens 40)", "markers in the weaker peak (at least 40)").into(), val(&a["support"])],
+        ],
+    );
+
+    o.push_str(&format!("<h2>{}</h2>\n", t("Tiefe je 10-kb-Block", "Depth per 10 kb block")));
+    let blocks = list(&det["blocks"]);
+    let used: Vec<f64> = blocks.iter().filter(|b| b["used"] == true).map(|b| num(&b["depth"])).collect();
+    let mean = if used.is_empty() { 1.0 } else { used.iter().sum::<f64>() / used.len() as f64 };
+    table(
+        &mut o,
+        &[t("Block (GRCh38)", "Block (GRCh38)"), t("31-mere", "31-mers"), t("Tiefe", "Depth"), t("zum Mittel", "to the mean"), t("verwendet", "used")],
+        blocks
+            .iter()
+            .map(|b| {
+                vec![
+                    format!("{}–{}", num(&b["start"]) as u64, num(&b["end"]) as u64),
+                    val(&b["kmers"]),
+                    format!("{:.2}", num(&b["depth"])),
+                    format!("{:.3}", num(&b["depth"]) / mean),
+                    if b["used"] == true { "✓".into() } else { t("zu wenig 31-mere", "too few 31-mers").into() },
+                ]
+            })
+            .collect(),
+    );
+
+    o.push_str(&format!("<h2>{}</h2>\n", t("Varianten im Detail", "Variants in detail")));
+    table(
+        &mut o,
+        &[t("Variante", "Variant"), t("Reads Ref.", "Reads ref."), t("Reads Var.", "Reads var."), t("31-mere Ref./Var.", "31-mers ref./var."), t("Median Ref.", "Median ref."), t("Median Var.", "Median var.")],
+        list(&det["variants"])
+            .iter()
+            .map(|v| vec![esc(&val(&v["id"])), val(&v["reads_ref"]), val(&v["reads_alt"]), format!("{} / {}", val(&v["kmers_ref"]), val(&v["kmers_alt"])), val(&v["median_ref"]), val(&v["median_alt"])])
+            .collect(),
+    );
+
+    o.push_str(&format!("<h2>{}</h2>\n", t("Reads und 31-mere", "Reads and 31-mers")));
+    let r = &det["reads"];
+    let hits = &r["hits"];
+    table(
+        &mut o,
+        &[t("Größe", "Quantity"), t("Wert", "Value")],
+        vec![
+            vec![t("Read-Paare", "read pairs").into(), val(&r["read_pairs"])],
+            vec![t("Reads", "reads").into(), val(&r["reads"])],
+            vec![t("31-mere gelesen", "31-mers read").into(), val(&r["kmers"])],
+            vec![t("Treffer KIV-2-31-mere", "hits KIV-2 31-mers").into(), val(&hits["kiv2"])],
+            vec![t("Treffer Einzelkopie-31-mere", "hits single-copy 31-mers").into(), val(&hits["norm"])],
+            vec![t("Treffer Varianten (Ref./Var.)", "hits variants (ref./var.)").into(), format!("{} / {}", val(&hits["snp_ref"]), val(&hits["snp_alt"]))],
+            vec![t("Treffer Allel-Marker", "hits allele markers").into(), val(&hits["marker"])],
+            vec![t("KIV-2-31-mere (davon ohne Zählung)", "KIV-2 31-mers (of them without count)").into(), format!("{} ({})", val(&r["kiv2_31mers"]), val(&r["kiv2_31mers_zero"]))],
+            vec![t("Einzelkopie-31-mere", "single-copy 31-mers").into(), val(&r["norm_31mers"])],
+        ],
+    );
+
+    let decisions: Vec<&Value> = log.iter().filter(|e| e["kind"] == "decision").collect();
+    if !decisions.is_empty() {
+        o.push_str(&format!("<h2>{}</h2>\n<div class=\"panel prose\">", t("Entscheidungen des Programms", "Decisions of the program")));
+        if de {
+            o.push_str("<p>Aus dem Protokoll PREFIX.log.jsonl, im Wortlaut (Englisch).</p>");
+        }
+        o.push_str("<ul>");
+        for d in decisions {
+            o.push_str(&format!("<li><b>{} · {}</b>: {} <span class=\"note\">({})</span></li>", esc(&val(&d["step"])), esc(&val(&d["subject"])), esc(&val(&d["decision"])), esc(&val(&d["reason"]))));
+        }
+        o.push_str("</ul></div>\n");
+    }
+    if let Some(hd) = log.iter().find(|e| e["kind"] == "header") {
+        o.push_str(&format!("<h2>{}</h2>\n", t("Parameter des Laufs", "Parameters of the run")));
+        let mut rows: Vec<Vec<String>> = vec![];
+        if let Some(m) = hd["parameters"].as_object() {
+            for (k, v) in m {
+                rows.push(vec![esc(k), esc(&if v.is_string() { val(v) } else { v.to_string() })]);
+            }
+        }
+        if let Some(m) = hd["environment_set"].as_object() {
+            for (k, v) in m {
+                rows.push(vec![esc(k), esc(&val(v))]);
+            }
+        }
+        rows.push(vec![t("Befehl", "command").into(), esc(&list(&hd["command"]).iter().map(val).collect::<Vec<_>>().join(" "))]);
+        table(&mut o, &[t("Parameter", "Parameter"), t("Wert", "Value")], rows);
+    }
+    o.push_str("</section>\n");
+    o
+}
+
 /// the page from the result and its report part; first language from `LPA_WGS_LANG` (de/en) or `LANG`
-pub fn render(rep: &Value, part: &Value) -> String {
+pub fn render(rep: &Value, part: &Value, det: &Value, log: &[Value]) -> String {
     let lang = std::env::var("LPA_WGS_LANG").or_else(|_| std::env::var("LANG")).unwrap_or_default().to_ascii_lowercase();
     let first = if lang.starts_with("de") { "de" } else { "en" };
     let css = CSS.replace("F400", &b64(FONT400)).replace("F500", &b64(FONT500)) + EXTRA_CSS;
     let sample = esc(part["head"]["sample"].as_str().unwrap_or(""));
     let crc = esc(&part["head"]["result"]["crc32"].as_str().unwrap_or("").to_uppercase());
     let mut o = format!(
-        "<!DOCTYPE html>\n<html lang=\"{first}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>lpa-wgs · {sample}</title>\n<style>{css}\n@page{{@bottom-left{{content:'{sample} · LPA-{crc} · lpa-wgs · RUO'}}}}</style></head><body data-lang=\"{first}\" data-tab=\"r\">\n<header class=\"bar\"><div class=\"bar-in\"><div class=\"brand\">PJ Labs <i>·</i> lpa-wgs</div><nav class=\"seg lang\"><button type=\"button\" data-set=\"de\">Deutsch</button><button type=\"button\" data-set=\"en\">English</button></nav></div></header>\n"
+        "<!DOCTYPE html>\n<html lang=\"{first}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>lpa-wgs · {sample}</title>\n<style>{css}\n@page{{@bottom-left{{content:'{sample} · LPA-{crc} · lpa-wgs · RUO'}}}}</style></head><body>\n<input class=\"sw\" type=\"radio\" name=\"lang\" id=\"L-de\" aria-label=\"Deutsch\"{}><input class=\"sw\" type=\"radio\" name=\"lang\" id=\"L-en\" aria-label=\"English\"{}><input class=\"sw\" type=\"radio\" name=\"tab\" id=\"T-r\" aria-label=\"Ergebnis / Result\" checked><input class=\"sw\" type=\"radio\" name=\"tab\" id=\"T-d\" aria-label=\"Details\">\n<header class=\"bar\"><div class=\"bar-in\"><div class=\"brand\">PJ Labs <i>·</i> lpa-wgs</div><nav class=\"seg lang\"><label for=\"L-de\">Deutsch</label><label for=\"L-en\">English</label></nav></div></header>\n",
+        if first == "de" { " checked" } else { "" },
+        if first == "en" { " checked" } else { "" }
     );
-    o.push_str(&format!("<main lang=\"de\" class=\"l-de\">\n{}</main>\n<main lang=\"en\" class=\"l-en\">\n{}</main>\n", one(rep, part, true), one(rep, part, false)));
+    o.push_str(&format!("<main lang=\"de\" class=\"l-de\">\n{}</main>\n<main lang=\"en\" class=\"l-en\">\n{}</main>\n", one(rep, part, det, log, true), one(rep, part, det, log, false)));
     o.push_str("<script>");
     o.push_str(JS);
     o.push_str("</script></body></html>\n");
@@ -370,6 +729,10 @@ pub fn render(rep: &Value, part: &Value) -> String {
 }
 
 const EXTRA_CSS: &str = "
+svg .bk{fill:color-mix(in srgb,var(--f4) 55%,var(--surface))}svg .bk.off{fill:none;stroke:var(--line);stroke-dasharray:3 3}svg .mean{stroke:var(--acc);stroke-width:1.6;stroke-dasharray:5 4}svg .pk{stroke:var(--acc);stroke-width:2}
+svg .vr{fill:var(--f4)}svg .va{fill:var(--acc)}
+.keys i.bkk{background:color-mix(in srgb,var(--f4) 55%,var(--surface));border-color:transparent}.keys i.bko{border-color:var(--line);border-style:dashed}.keys i.mn{border:0;border-top:2px dashed var(--acc);border-radius:0;height:6px}.keys i.pkk{border:0;border-left:2px solid var(--acc);border-radius:0;width:6px}
+.keys i.vr{background:var(--f4);border-color:var(--f4)}.keys i.va{background:var(--acc);border-color:var(--acc)}
 svg .small{fill:color-mix(in srgb,var(--acc) 14%,transparent)}svg .dot.al.s{fill:var(--acc)}svg .dot.al.g{fill:var(--f4)}
 .keys i.als{background:var(--acc);border-color:var(--acc);border-radius:50%}.keys i.alg{background:var(--f4);border-color:var(--f4);border-radius:50%}.keys i.small{background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:transparent}
 ";
@@ -379,8 +742,11 @@ pub fn write(prefix: &str) -> Result<(), String> {
     let (_, rep) = crate::report::load(prefix)?;
     crate::report::write(prefix)?;
     let part: Value = serde_json::from_str(&std::fs::read_to_string(format!("{prefix}.report.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    // the measurements and the run log, when the run wrote them (a result of 0.1.0 has neither)
+    let det: Value = std::fs::read_to_string(format!("{prefix}.details.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    let log: Vec<Value> = std::fs::read_to_string(format!("{prefix}.log.jsonl")).map(|t| t.lines().filter_map(|l| serde_json::from_str(l).ok()).collect()).unwrap_or_default();
     let out = format!("{prefix}.html");
-    std::fs::write(&out, render(&rep, &part)).map_err(|e| format!("{out}: {e}"))
+    std::fs::write(&out, render(&rep, &part, &det, &log)).map_err(|e| format!("{out}: {e}"))
 }
 
 /// `lpa-wgs html PREFIX.json`: the page again, e.g. after an update of the program

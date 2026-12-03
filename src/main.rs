@@ -1,4 +1,4 @@
-use lpawgs::{bamin, cn, db, errors, html, mcp, reads, report, runlog};
+use lpawgs::{bamin, cn, db, details, errors, html, mcp, reads, report, runlog};
 use serde_json::json;
 
 fn usage() -> ! {
@@ -169,11 +169,14 @@ fn main() {
     let w = |p: String, s: String| std::fs::write(&p, s).unwrap_or_else(|e| errors::fail("LW-E020", &format!("{p}: {e}")));
     w(format!("{out}.tsv"), tsv);
     w(format!("{out}.json"), serde_json::to_string_pretty(&j).unwrap() + "\n");
+    // the measurements behind the result, for the figures and the tab "Details" of the page
+    let d = details::build(&db, &counts, &cnv, split.as_ref(), alleles_on);
+    w(format!("{out}.details.json"), serde_json::to_string_pretty(&d).unwrap() + "\n");
     // the report part for the overall report of Genome (genome.report.v1) and the page, from PREFIX.json
     if let Err(e) = html::write(&out) {
         errors::fail("LW-E020", &format!("cannot write the result page: {e}"));
     }
-    step.end(json!({"files": 4}));
-    runlog::finish(true, vec![format!("{sample}.tsv"), format!("{sample}.json"), format!("{sample}.report.json"), format!("{sample}.html"), format!("{sample}.log.jsonl"), format!("{sample}.log.txt")]);
+    step.end(json!({"files": 5}));
+    runlog::finish(true, vec![format!("{sample}.tsv"), format!("{sample}.json"), format!("{sample}.details.json"), format!("{sample}.report.json"), format!("{sample}.html"), format!("{sample}.log.jsonl"), format!("{sample}.log.txt")]);
     eprintln!("[done] KIV-2 {:.2} ({:.1}-{:.1}) in {:.1} s", cnv.kiv2, cnv.low, cnv.high, t0.elapsed().as_secs_f64());
 }
