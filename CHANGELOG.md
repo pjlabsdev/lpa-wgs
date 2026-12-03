@@ -24,3 +24,7 @@ the LPA window and the unmapped reads of 1000 Genomes 30x genomes; numbers from
   (GRCh38 or GRCh37; LPA window and unmapped reads).
 - `lpa-wgs-validate`: builds the truth from the assembly regions (`truth`) and measures lpa-wgs,
   KILDA and the Genome 3.x window ratio against it.
+- Run log `PREFIX.log.jsonl` / `.log.txt` (schema genome.log.v1) with every decision and its
+  values, `--trace`, `lpa-wgs diag`, MCP server `lpa-wgs mcp`, manual under `docs/manual`.
+- A BAM or CRAM without index ends at once with LW-E013 (before: six I/O retries over five
+  minutes, then LW-E015).

@@ -130,6 +130,17 @@ impl Pairer<'_> {
 /// file is reopened after a pause and reading resumes after the last record already consumed.
 /// Records arrive in the same order as in an uninterrupted pass, so results are unchanged.
 pub fn stream(path: &str, reference: Option<&str>, threads: usize, col: &mut Collector) -> (u64, u64, usize) {
+    // a missing index is a fixable input error, not an I/O fault to retry
+    let lc = path.to_ascii_lowercase();
+    let cands: Vec<String> = if lc.ends_with(".cram") {
+        vec![format!("{path}.crai")]
+    } else {
+        let stem = path.strip_suffix(".bam").or_else(|| path.strip_suffix(".BAM")).unwrap_or(path);
+        vec![format!("{path}.bai"), format!("{path}.csi"), format!("{stem}.bai")]
+    };
+    if !cands.iter().any(|c| std::path::Path::new(c).is_file()) {
+        crate::errors::fail("LW-E013", &format!("{path}: no index ({})", cands.join(", ")));
+    }
     let mut p = Pairer { open: AHashMap::new(), col, records: 0, pairs: 0, open_bytes: 0, peak_open: 0, peak_bytes: 0 };
     let tries = io_retries();
     let mut attempt = 0;
@@ -182,7 +193,7 @@ fn pass(path: &str, reference: Option<&str>, threads: usize, skip: u64, p: &mut 
             .unwrap_or_default();
         let mut rd = cram::io::reader::Builder::default().set_reference_sequence_repository(repo).build_from_path(path)?;
         let header = rd.read_header()?;
-        let index = cram::fs::read_associated_index(path)?;
+        let index = cram::fs::read_associated_index(path).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("index .cram.crai needed: {e}")))?;
         let refs: Vec<(String, usize)> = header.reference_sequences().iter().map(|(n, m)| (n.to_string(), m.length().get())).collect();
         for reg in regions(&refs) {
             let region = reg.parse().unwrap();
