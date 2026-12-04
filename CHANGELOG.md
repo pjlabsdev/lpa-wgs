@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Result page: the accent colour is the gold of the software report (#a88600; text accent #8a6e00, in the dark scheme #d7af00) instead of terracotta, as in all PJ Labs tools. The result files are unchanged.
 - README: the depth table renders on GitHub (its separator row had five columns for six), current release, links to the report (PDF and HTML), the research page and the packages, author ORCID.
 - Result page as in kir-wgs and hla-wgs: tabs "Result" and "Details"; new figures of the LPA gene
   with the depth per 10 kb block, of the reads per variant, of the allele markers with the split,
