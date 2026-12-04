@@ -179,14 +179,14 @@ fn fig_scatter(p: &[(f64, f64, Option<f64>)], title: &str) -> String {
             }
         }
     }
-    o.push(format!(r#"<text x="12" y="{:.1}" transform="rotate(-90 12 {:.1})" text-anchor="middle" fill="{SUB}" style="font-family:{FONT};font-size:9.5px;">estimate</text>"#, top + side / 2.0, top + side / 2.0));
+    o.push(format!(r#"<text x="12" y="{:.1}" transform="rotate(-90 12 {:.1})" text-anchor="middle" fill="{SUB}" style="font-family:{FONT};font-size:9.5px;">KIV-2 copies, estimate from the reads</text>"#, top + side / 2.0, top + side / 2.0));
     svg(w, h, &o)
 }
 
-/// figure 3: mean absolute error by depth, lpa-wgs and KILDA, check samples
+/// figure 4: mean absolute error by depth, lpa-wgs and KILDA, check samples
 fn fig_depth(rows: &[(String, f64, f64)], title: &str) -> String {
     let (w, top, rh) = (760.0, 34.0, 30.0);
-    let h = top + rh * rows.len() as f64 + 34.0;
+    let h = top + rh * rows.len() as f64 + 62.0;
     let mut o = vec![text(0.0, 14.0, title, 12.0, "start", INK, 500)];
     let max = rows.iter().map(|r| r.1.max(r.2)).fold(0.0, f64::max).ceil().max(1.0);
     let (x0, pw) = (60.0, 600.0);
@@ -201,16 +201,24 @@ fn fig_depth(rows: &[(String, f64, f64)], title: &str) -> String {
     }
     let yb = top + rh * rows.len() as f64;
     o.push(line(x0, top - 4.0, x0, yb, LINE, 1.0));
+    // the axis of the bars: line, a tick at every whole copy, title with the quantity
+    o.push(line(x0, yb, x0 + pw, yb, LINE, 1.0));
+    let mut t = 0.0;
+    while t <= max + 1e-9 {
+        o.push(line(x0 + pw * t / max, yb, x0 + pw * t / max, yb + 4.0, LINE, 1.0));
+        o.push(text(x0 + pw * t / max, yb + 15.0, &format!("{t:.0}"), 9.5, "middle", SUB, 400));
+        t += 1.0;
+    }
+    o.push(text(x0 + pw / 2.0, yb + 31.0, "mean absolute error, KIV-2 copies", 10.0, "middle", SUB, 400));
     let ly = h - 8.0;
     o.push(rect(x0, ly - 8.0, 10.0, 8.0, GOLD));
     o.push(text(x0 + 15.0, ly, "lpa-wgs", 10.0, "start", INK, 400));
     o.push(rect(x0 + 90.0, ly - 8.0, 10.0, 8.0, GREY));
     o.push(text(x0 + 105.0, ly, "KILDA", 10.0, "start", INK, 400));
-    o.push(text(x0 + 170.0, ly, "mean absolute error, KIV-2 copies", 10.0, "start", SUB, 400));
     svg(w, h, &o)
 }
 
-/// figure 4: box plots of the error (estimate - truth) per sample set, lpa-wgs and KILDA: box 25-75 %,
+/// figure 3: box plots of the error (estimate - truth) per sample set, lpa-wgs and KILDA: box 25-75 %,
 /// line at the median, whiskers 5-95 %, samples outside as dots
 fn fig_box(sets: &[(&str, &[(f64, f64, Option<f64>)])], title: &str) -> String {
     let (w, top, rh) = (760.0, 34.0, 44.0);
@@ -473,8 +481,8 @@ pub fn main(a: &[&str]) {
     let figs = vec![
         ("fig1.svg".to_string(), fig_schema().into_bytes()),
         ("fig2.svg".to_string(), fig_scatter(&d.check_points, &format!("KIV-2 copies, estimate against truth, {n} check samples (30x)")).into_bytes()),
-        ("fig3.svg".to_string(), fig_depth(&d.depth, &format!("Error by sequencing depth, {n} check samples")).into_bytes()),
-        ("fig4.svg".to_string(), fig_box(&[("development", &d.dev_points[..]), ("check", &d.check_points[..]), ("unseen", &d.unseen_points[..])].into_iter().filter(|(_, p)| !p.is_empty()).collect::<Vec<_>>(), "Error of the KIV-2 copy number per sample (30x)").into_bytes()),
+        ("fig4.svg".to_string(), fig_depth(&d.depth, &format!("Error by sequencing depth, {n} check samples")).into_bytes()),
+        ("fig3.svg".to_string(), fig_box(&[("development", &d.dev_points[..]), ("check", &d.check_points[..]), ("unseen", &d.unseen_points[..])].into_iter().filter(|(_, p)| !p.is_empty()).collect::<Vec<_>>(), "Error of the KIV-2 copy number per sample (30x)").into_bytes()),
     ];
     let (pdf, pages) = pdf_bytes(&src, &figs);
     if let Some(p) = html {
