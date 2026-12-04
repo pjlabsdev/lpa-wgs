@@ -117,7 +117,7 @@ fn fig_schema() -> String {
     let mut o = vec![format!(r#"<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="{INK}"/></marker></defs>"#)];
     for l in d["lanes"].as_array().unwrap() {
         let y = l["y"].as_f64().unwrap();
-        o.push(text(20.0, y, l["label_en"].as_str().unwrap(), 13.0, "start", GOLD, 500));
+        o.push(text(20.0, y, l["label_en"].as_str().unwrap(), 15.0, "start", GOLD, 500));
         o.push(line(20.0, y + 8.0, 1240.0, y + 8.0, LINE, 1.0));
     }
     let mut boxes: HashMap<String, (f64, f64, f64, f64)> = HashMap::new();
@@ -129,9 +129,9 @@ fn fig_schema() -> String {
         let gold = kind == "data" || kind == "core";
         let dash = if kind == "out" { r#" stroke-dasharray="4 3""# } else { "" };
         o.push(format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="none" stroke="{}" stroke-width="{}"{dash}/>"#, if gold { GOLD } else { INK }, if gold { 2.0 } else { 1.2 }));
-        o.push(text(x + 10.0, y + 22.0, bx["title_en"].as_str().unwrap(), 13.0, "start", INK, 500));
+        o.push(text(x + 8.0, y + 22.0, bx["title_en"].as_str().unwrap(), 15.0, "start", INK, 500));
         for (i, l) in bx["lines_en"].as_array().unwrap().iter().enumerate() {
-            o.push(text(x + 10.0, y + 40.0 + i as f64 * 17.0, l.as_str().unwrap(), 11.5, "start", SUB, 400));
+            o.push(text(x + 8.0, y + 40.0 + i as f64 * 19.0, l.as_str().unwrap(), 15.0, "start", SUB, 400));
         }
     }
     // the same routing as the drawing script and tests/ablauf.rs
@@ -184,19 +184,24 @@ fn fig_scatter(p: &[(f64, f64, Option<f64>)], title: &str) -> String {
 }
 
 /// figure 4: mean absolute error by depth, lpa-wgs and KILDA, check samples
-fn fig_depth(rows: &[(String, f64, f64)], title: &str) -> String {
+/// with the 95 % interval of each mean (1.96 standard errors over the samples)
+fn fig_depth(rows: &[(String, [(f64, f64); 2])], title: &str) -> String {
     let (w, top, rh) = (760.0, 34.0, 30.0);
     let h = top + rh * rows.len() as f64 + 62.0;
     let mut o = vec![text(0.0, 14.0, title, 12.0, "start", INK, 500)];
-    let max = rows.iter().map(|r| r.1.max(r.2)).fold(0.0, f64::max).ceil().max(1.0);
+    let max = rows.iter().flat_map(|r| r.1.iter().map(|(m, h)| m + h)).fold(0.0, f64::max).ceil().max(1.0);
     let (x0, pw) = (60.0, 600.0);
-    for (i, (lab, a, b)) in rows.iter().enumerate() {
+    for (i, (lab, [a, b])) in rows.iter().enumerate() {
         let y = top + rh * i as f64;
         o.push(text(x0 - 8.0, y + 15.0, lab, 10.5, "end", INK, 400));
-        for (k, (v, c)) in [(*a, GOLD), (*b, GREY)].iter().enumerate() {
+        for (k, ((v, half), c)) in [(*a, GOLD), (*b, GREY)].iter().enumerate() {
             let yy = y + 2.0 + k as f64 * 12.0;
             o.push(rect(x0, yy, pw * v / max, 10.0, c));
-            o.push(text(x0 + pw * v / max + 5.0, yy + 9.0, &format!("{v:.2}"), 9.5, "start", SUB, 400));
+            let (lo, hi) = (x0 + pw * (v - half) / max, x0 + pw * (v + half) / max);
+            o.push(line(lo, yy + 5.0, hi, yy + 5.0, INK, 1.0));
+            o.push(line(lo, yy + 2.0, lo, yy + 8.0, INK, 1.0));
+            o.push(line(hi, yy + 2.0, hi, yy + 8.0, INK, 1.0));
+            o.push(text(hi + 5.0, yy + 9.0, &format!("{v:.2}"), 9.5, "start", SUB, 400));
         }
     }
     let yb = top + rh * rows.len() as f64;
@@ -215,7 +220,19 @@ fn fig_depth(rows: &[(String, f64, f64)], title: &str) -> String {
     o.push(text(x0 + 15.0, ly, "lpa-wgs", 10.0, "start", INK, 400));
     o.push(rect(x0 + 90.0, ly - 8.0, 10.0, 8.0, GREY));
     o.push(text(x0 + 105.0, ly, "KILDA", 10.0, "start", INK, 400));
+    o.push(text(x0 + 160.0, ly, "bar: mean, line: 95 % interval of the mean", 10.0, "start", SUB, 400));
     svg(w, h, &o)
+}
+
+/// mean absolute error of one tool over the per-sample points and the half width of its 95 %
+/// interval (1.96 standard errors); `want` is the mean of the result table, which must be the same
+fn mae_ci(p: &[(f64, f64, Option<f64>)], kilda: bool, want: &str) -> (f64, f64) {
+    let e: Vec<f64> = p.iter().filter_map(|(t, a, k)| if kilda { k.map(|k| (k - t).abs()) } else { Some((a - t).abs()) }).collect();
+    let n = e.len() as f64;
+    let m = e.iter().sum::<f64>() / n;
+    let sd = (e.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+    assert_eq!(format!("{m:.2}"), want, "points and result table disagree");
+    (m, 1.96 * sd / n.sqrt())
 }
 
 /// figure 3: box plots of the error (estimate - truth) per sample set, lpa-wgs and KILDA: box 25-75 %,
@@ -378,7 +395,7 @@ struct Data {
     check_points: Vec<(f64, f64, Option<f64>)>,
     dev_points: Vec<(f64, f64, Option<f64>)>,
     unseen_points: Vec<(f64, f64, Option<f64>)>,
-    depth: Vec<(String, f64, f64)>,
+    depth: Vec<(String, [(f64, f64); 2])>,
 }
 
 fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
@@ -393,11 +410,15 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
     set_values(&mut v, "chk", &chk);
     let mut tab: Vec<(&str, &Res)> = vec![("Development", &dev), ("Check", &chk)];
     // lower depth: the same pseudo-random pairs for both tools
-    let mut depth = vec![("30x".to_string(), chk.g("lpa-wgs", "MAE").parse().unwrap(), chk.g("KILDA", "MAE").parse().unwrap())];
+    let row = |lab: &str, r: &Res, pts: &str| {
+        let p = points(pts);
+        (lab.to_string(), [mae_ci(&p, false, &r.g("lpa-wgs", "MAE")), mae_ci(&p, true, &r.g("KILDA", "MAE"))])
+    };
+    let mut depth = vec![row("30x", &chk, &format!("{res}/check_points.tsv"))];
     for x in ["15", "10", "5"] {
         let r = Res::load(&format!("{res}/depth/{x}x_check.txt"));
         set_values(&mut v, &format!("x{x}"), &r);
-        depth.push((format!("{x}x"), r.g("lpa-wgs", "MAE").parse().unwrap(), r.g("KILDA", "MAE").parse().unwrap()));
+        depth.push(row(&format!("{x}x"), &r, &format!("{res}/depth/{x}x_check_points.tsv")));
     }
     let g37 = Res::load(&format!("{res}/grch37.txt"));
     set_values(&mut v, "g37", &g37);

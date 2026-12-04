@@ -82,7 +82,7 @@ Each read votes for the reference or the alternative allele of a variant by the 
 == Lower sequencing depth
 A fixed pseudo-random part of the read pairs was kept for about 15×, 10× and 5× (@fig4). The mean absolute error of lpa-wgs on the check samples rose to «x15_mae», «x10_mae» and «x5_mae» copies (KILDA «x15_k_mae», «x10_k_mae» and «x5_k_mae»); the interval covered the truth in «x15_ci», «x10_ci» and «x5_ci» of «chk_n». No genotype was wrong at any depth; at 5×, «x5_gt_unc» of «x5_gt_n» were uncertain.
 
-#figure(placement: top, scope: "parent", image("fig4.svg", width: 100%), caption: [*Lower depth.* Mean absolute error of the KIV-2 copy number on the check samples at 30× and after keeping a fixed half, third and sixth of the read pairs; both programs on the same reads. The result tables hold one mean per depth and no value per sample, so no spread is drawn.]) <fig4>
+#figure(placement: top, scope: "parent", image("fig4.svg", width: 100%), caption: [*Lower depth.* Mean absolute error of the KIV-2 copy number on the check samples at 30× and after keeping a fixed half, third and sixth of the read pairs; both programs on the same reads. Lines: 95 % interval of the mean (1.96 standard errors over the «chk_n» samples).]) <fig4>
 
 == Other inputs
 On three 1000 Genomes phase 3 alignments on GRCh37 [@kgp3] (4-7×, 100-bp reads, window only), the mean absolute error was «g37_mae» copies, the interval covered the truth in «g37_ci» of «g37_n», and «g37_gt_wrong» genotypes were wrong. «wg_par» A CRAM and a BAM of the same reads give the same result.
