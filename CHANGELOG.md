@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report figures, second pass: the lettering of the function figure (figure 1) is at least 6 pt in print (15 of 1260 units; before 11.5 and 13), with wider boxes and shorter lines so that every text stays inside its box; docs/ablauf.html has the same layout. Figure 4 (error by depth) shows the 95 % interval of the mean absolute error (1.96 standard errors over the 145 check samples) as a line on each bar; the per-sample values behind it are in validation/results/depth/{15x,10x,5x}_check_points.tsv, and the report build fails if their mean differs from the result table. No number changes.
+- Report figures: the bar figure of the error by sequencing depth has an x axis with ticks and a title with unit, the y axis of figure 2 says what is plotted (KIV-2 copies, estimate from the reads), and the figures are numbered in the order of their first mention (error per sample is figure 3, lower depth figure 4). No number changes.
 - Result page: the accent colour is the gold of the software report (#a88600; text accent #8a6e00, in the dark scheme #d7af00) instead of terracotta, as in all PJ Labs tools. The result files are unchanged.
 - README: the depth table renders on GitHub (its separator row had five columns for six), current release, links to the report (PDF and HTML), the research page and the packages, author ORCID.
 - Result page as in kir-wgs and hla-wgs: tabs "Result" and "Details"; new figures of the LPA gene
@@ -11,7 +13,7 @@
   The language switch and the tabs work without JavaScript (macOS preview); in 0.1.0 the language
   buttons did nothing there.
 - Box plots where a figure shows a distribution: the depth per 10 kb block and the KIV-2 copies along
-  the repeat unit on the result page (box 25-75 %, line median, whiskers to the furthest value within 1.5 x the interquartile range), and a new figure 4
+  the repeat unit on the result page (box 25-75 %, line median, whiskers to the furthest value within 1.5 x the interquartile range), and a new figure 3
   in the report with the error per sample of lpa-wgs and KILDA on the development, check and unseen
   sets. No number changes.
 - Every table of the result page sets head and cells of a column the same way (numbers right).

@@ -63,11 +63,13 @@ _lpa-wgs_ follows the design of hla-wgs [@hlawgs] and kir-wgs [@kirwgs]: one Rus
 lpa-wgs is one Rust program without run-time dependencies (@fig1). It reads paired FASTQ files, one FASTQ or a coordinate-sorted BAM or CRAM on GRCh38 or GRCh37; from alignments it takes the _LPA_ window and the unmapped reads. It reports the KIV-2 copy number of both chromosomes together with a 95 % interval, where the reads allow it the copies of each allele, and the genotypes of the three variants with a quality. It writes TSV, JSON, a report part for a combined genome report, a result page in German and English, and a run log of every step and decision.
 
 == Copy number
-The estimate was compared with the sum of KIV-2 copies of both assembled haplotypes (@fig2, @fig4, @tab1). On «dev_n» development samples the mean absolute error was «dev_mae» copies (KILDA «dev_k_mae»). On «chk_n» check samples it was «chk_mae» copies with a median error of «chk_med»; «chk_w1» were within one copy and «chk_w2» within two, and the largest error was «chk_max». KILDA had a mean absolute error of «chk_k_mae» with a median of «chk_k_med»: it undercounts, and «chk_k_w1» of «chk_n» were within one copy. The 95 % interval of lpa-wgs covered the truth in «chk_ci» of «chk_n» check samples.
+The estimate was compared with the sum of KIV-2 copies of both assembled haplotypes (@fig2, @fig3, @tab1). On «dev_n» development samples the mean absolute error was «dev_mae» copies (KILDA «dev_k_mae»). On «chk_n» check samples it was «chk_mae» copies with a median error of «chk_med»; «chk_w1» were within one copy and «chk_w2» within two, and the largest error was «chk_max». KILDA had a mean absolute error of «chk_k_mae» with a median of «chk_k_med»: it undercounts, and «chk_k_w1» of «chk_n» were within one copy. The 95 % interval of lpa-wgs covered the truth in «chk_ci» of «chk_n» check samples.
 
 «unseen_par»
 
 #figure(placement: top, scope: "parent", image("fig2.svg", width: 100%), caption: [*Estimate against truth.* KIV-2 copies of both haplotypes in the assemblies (x) and the estimate from 30× short reads (y), for lpa-wgs and KILDA on the same reads. Dashed: estimate equals truth.]) <fig2>
+
+#figure(placement: top, scope: "parent", image("fig3.svg", width: 100%), caption: [*Error per sample.* Estimate minus the KIV-2 copies of both assembled haplotypes for every sample of the development, check and unseen sets, lpa-wgs and KILDA on the same reads. Box: 25 % to 75 % of the samples, line: median, whiskers: to the furthest sample within 1.5 times the interquartile range, dots: samples beyond.]) <fig3>
 
 #figure(placement: top, scope: "parent", kind: table, caption: [KIV-2 copy number against both assembled haplotypes. Errors in copies; within 1 and 2: samples with an absolute error of at most one or two copies; interval covers: samples whose truth lies in the 95 % interval of lpa-wgs.], «table_cn») <tab1>
 
@@ -78,11 +80,9 @@ The two alleles of _LPA_ can carry very different numbers of KIV-2 copies. lpa-w
 Each read votes for the reference or the alternative allele of a variant by the 31-mers it shares with either; a binomial model on the votes gives the genotype and a quality, and genotypes below quality 20 are reported as uncertain. On the check samples, «chk_gt_right» of «chk_gt_n» genotypes were right and «chk_gt_wrong» wrong. KILDA calls a carrier when one alternative 31-mer is seen; that rule was wrong in «chk_k_wrong» of «chk_k_gt» calls.
 
 == Lower sequencing depth
-A fixed pseudo-random part of the read pairs was kept for about 15×, 10× and 5× (@fig3). The mean absolute error of lpa-wgs on the check samples rose to «x15_mae», «x10_mae» and «x5_mae» copies (KILDA «x15_k_mae», «x10_k_mae» and «x5_k_mae»); the interval covered the truth in «x15_ci», «x10_ci» and «x5_ci» of «chk_n». No genotype was wrong at any depth; at 5×, «x5_gt_unc» of «x5_gt_n» were uncertain.
+A fixed pseudo-random part of the read pairs was kept for about 15×, 10× and 5× (@fig4). The mean absolute error of lpa-wgs on the check samples rose to «x15_mae», «x10_mae» and «x5_mae» copies (KILDA «x15_k_mae», «x10_k_mae» and «x5_k_mae»); the interval covered the truth in «x15_ci», «x10_ci» and «x5_ci» of «chk_n». No genotype was wrong at any depth; at 5×, «x5_gt_unc» of «x5_gt_n» were uncertain.
 
-#figure(placement: top, scope: "parent", image("fig3.svg", width: 100%), caption: [*Lower depth.* Mean absolute error of the KIV-2 copy number on the check samples at 30× and after keeping a fixed half, third and sixth of the read pairs; both programs on the same reads.]) <fig3>
-
-#figure(placement: top, scope: "parent", image("fig4.svg", width: 100%), caption: [*Error per sample.* Estimate minus the KIV-2 copies of both assembled haplotypes for every sample of the development, check and unseen sets, lpa-wgs and KILDA on the same reads. Box: 25 % to 75 % of the samples, line: median, whiskers: to the furthest sample within 1.5 times the interquartile range, dots: samples beyond.]) <fig4>
+#figure(placement: top, scope: "parent", image("fig4.svg", width: 100%), caption: [*Lower depth.* Mean absolute error of the KIV-2 copy number on the check samples at 30× and after keeping a fixed half, third and sixth of the read pairs; both programs on the same reads. Lines: 95 % interval of the mean (1.96 standard errors over the «chk_n» samples).]) <fig4>
 
 == Other inputs
 On three 1000 Genomes phase 3 alignments on GRCh37 [@kgp3] (4-7×, 100-bp reads, window only), the mean absolute error was «g37_mae» copies, the interval covered the truth in «g37_ci» of «g37_n», and «g37_gt_wrong» genotypes were wrong. «wg_par» A CRAM and a BAM of the same reads give the same result.
