@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- README: the depth table renders on GitHub (its separator row had five columns for six), current release, links to the report (PDF and HTML), the research page and the packages, author ORCID.
 - Result page as in kir-wgs and hla-wgs: tabs "Result" and "Details"; new figures of the LPA gene
   with the depth per 10 kb block, of the reads per variant, of the allele markers with the split,
   and of the KIV-2 copies along the repeat unit; the details tab adds the block depths, the 31-mer
