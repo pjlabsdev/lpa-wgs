@@ -65,10 +65,11 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
   {"id": "cn", "x": 565, "y": 256, "w": 170, "h": 100, "kind": "core", "title": "KIV-2-Kopien", "lines": ["2 x Mittel KIV-2 /", "Mittel Einzelkopie;", "95 %: 10-kb-Blöcke"], "title_en": "KIV-2 copies", "lines_en": ["2 x mean KIV-2 /", "mean single-copy;", "95 %: 10 kb blocks"]},
   {"id": "al", "x": 760, "y": 256, "w": 170, "h": 100, "kind": "core", "title": "Allele", "lines": ["Marker / KIV-2-Tiefe;", "Gipfel p und 1-p;", "mind. 40 Marker"], "title_en": "Alleles", "lines_en": ["marker / KIV-2 depth;", "peaks p and 1-p;", "at least 40 markers"]},
   {"id": "gt", "x": 565, "y": 380, "w": 170, "h": 100, "kind": "core", "title": "Genotypen", "lines": ["Stimme je Read,", "Binomial 0/0, 0/1,", "1/1; GQ < 20: unsicher"], "title_en": "Genotypes", "lines_en": ["one vote per read,", "binomial 0/0, 0/1,", "1/1; GQ < 20: unsure"]},
-  {"id": "wr", "x": 955, "y": 256, "w": 110, "h": 224, "kind": "step", "title": "Schreiben", "lines": ["4 Dateien"], "title_en": "Write", "lines_en": ["4 files"]},
-  {"id": "o1", "x": 1090, "y": 256, "w": 150, "h": 50, "kind": "out", "title": "PREFIX.tsv,.json", "lines": [], "title_en": "PREFIX.tsv,.json", "lines_en": []},
-  {"id": "o3", "x": 1090, "y": 336, "w": 150, "h": 50, "kind": "out", "title": ".report.json", "lines": [], "title_en": ".report.json", "lines_en": []},
-  {"id": "o4", "x": 1090, "y": 416, "w": 150, "h": 50, "kind": "out", "title": ".html (DE/EN)", "lines": [], "title_en": ".html (DE/EN)", "lines_en": []},
+  {"id": "wr", "x": 955, "y": 256, "w": 110, "h": 224, "kind": "step", "title": "Schreiben", "lines": ["5 Dateien"], "title_en": "Write", "lines_en": ["5 files"]},
+  {"id": "o1", "x": 1090, "y": 256, "w": 150, "h": 44, "kind": "out", "title": "PREFIX.tsv,.json", "lines": [], "title_en": "PREFIX.tsv,.json", "lines_en": []},
+  {"id": "o2", "x": 1090, "y": 316, "w": 150, "h": 44, "kind": "out", "title": ".details.json", "lines": [], "title_en": ".details.json", "lines_en": []},
+  {"id": "o3", "x": 1090, "y": 376, "w": 150, "h": 44, "kind": "out", "title": ".report.json", "lines": [], "title_en": ".report.json", "lines_en": []},
+  {"id": "o4", "x": 1090, "y": 436, "w": 150, "h": 44, "kind": "out", "title": ".html (DE/EN)", "lines": [], "title_en": ".html (DE/EN)", "lines_en": []},
   {"id": "log", "x": 380, "y": 584, "w": 860, "h": 60, "kind": "out", "title": "PREFIX.log.jsonl und .log.txt", "lines": ["Kopf, jeder Schritt mit Zählungen, jede Entscheidung mit Grund und Wert, Fehlercodes"], "title_en": "PREFIX.log.jsonl and .log.txt", "lines_en": ["header, every step with counts, every decision with reason and value, error codes"]}
  ],
  "arrows": [
@@ -87,6 +88,7 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
   {"from": "al", "to": "wr", "route": "h"},
   {"from": "gt", "to": "wr", "route": "h"},
   {"from": "wr", "to": "o1", "route": "h"},
+  {"from": "wr", "to": "o2", "route": "h"},
   {"from": "wr", "to": "o3", "route": "h"},
   {"from": "wr", "to": "o4", "route": "h"},
   {"from": "cnt", "to": "log", "route": "v"},
@@ -134,7 +136,7 @@ el('line',{x1,y1,x2,y2,stroke:'currentColor','stroke-width':1.2,'marker-end':'ur
 <tr><td><code>copy_number</code></td><td>Siehe unten.</td></tr>
 <tr><td><code>genotypes</code></td><td>Siehe unten.</td></tr>
 <tr><td><code>alleles</code></td><td>Siehe unten.</td></tr>
-<tr><td><code>write</code></td><td>PREFIX.tsv, PREFIX.json, PREFIX.report.json, PREFIX.html.</td></tr>
+<tr><td><code>write</code></td><td>PREFIX.tsv, PREFIX.json, PREFIX.details.json, PREFIX.report.json, PREFIX.html.</td></tr>
 </table>
 
 <h2 id="kopien">KIV-2-Kopien</h2>
@@ -151,8 +153,9 @@ el('line',{x1,y1,x2,y2,stroke:'currentColor','stroke-width':1.2,'marker-end':'ur
 <tr><th>Datei</th><th>Inhalt</th></tr>
 <tr><td><code>PREFIX.tsv</code></td><td>eine Zeile: KIV-2-Kopien mit 95-%-Intervall, Einzelkopie-Tiefe, kleineres und größeres Allel, je Variante Genotyp, Tiefen und Qualität</td></tr>
 <tr><td><code>PREFIX.json</code></td><td>dasselbe als JSON (Schema genome.lpa.v1), dazu Stütze der Aufteilung und Wirkung der Varianten</td></tr>
+<tr><td><code>PREFIX.details.json</code></td><td>Messwerte hinter dem Ergebnis (Schema genome.lpa.details.v1): Tiefe je 10-kb-Block, KIV-2 entlang der Wiederholung, Allel-Marker, Reads und 31-mere je Variante</td></tr>
 <tr><td><code>PREFIX.report.json</code></td><td>Berichtsteil für Genome (genome.report.v1), Deutsch und Englisch</td></tr>
-<tr><td><code>PREFIX.html</code></td><td>Ergebnisseite, umschaltbar Deutsch/Englisch, druckbar mit Seitenzahlen</td></tr>
+<tr><td><code>PREFIX.html</code></td><td>Ergebnisseite mit den Reitern Ergebnis und Details und Grafiken zu jedem Kernergebnis; Deutsch/Englisch und Reiter umschaltbar auch ohne JavaScript; druckbar mit Seitenzahlen</td></tr>
 <tr><td><code>PREFIX.log.jsonl</code>, <code>.log.txt</code></td><td>Laufprotokoll genome.log.v1</td></tr>
 </table>
 

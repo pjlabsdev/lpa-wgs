@@ -18,8 +18,9 @@ the blood.
 - **Alleles:** 580 31-mers that only part of the KIV-2 alleles carry; two peaks at p and 1−p give
   the split.
 - **Variants:** binomial genotypes from the 31-mers around each site.
-- **Output:** `PREFIX.tsv`, `PREFIX.json` (`genome.lpa.v1`), a result page `PREFIX.html` in German
-  and English, the report part `PREFIX.report.json` for Genome, and a run log with every decision
+- **Output:** `PREFIX.tsv`, `PREFIX.json` (`genome.lpa.v1`), the measurements behind it
+  `PREFIX.details.json`, a result page `PREFIX.html` in German and English with the tabs "Result"
+  and "Details" and figures of every core result, the report part `PREFIX.report.json` for Genome, and a run log with every decision
   and stable error codes. MCP server: `lpa-wgs mcp`.
 
 ## Validation
@@ -60,7 +61,7 @@ Fewer reads (`validation/results/depth`, the same pairs dropped for both tools):
 | 10x | 0.95 | 3.50 | 90 | 9 | 145/145 |
 | 5x | 1.15 | 3.57 | 76 | 12 | 145/145 |
 
-At 5x lpa-wgs reports 250 of 435 genotypes as uncertain (quality below 20) rather than guessing
+At 5x lpa-wgs reports 250 of 434 genotypes as uncertain (quality below 20) rather than guessing
 (10x: 35); none of its genotypes was wrong at any depth.
 
 Unseen set (`validation/results/unseen.txt`): 57 genomes of the Human Genome Structural Variation
