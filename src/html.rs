@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 
 use crate::report::{DOI, OTHER_KIV, REPO, SMALL_ISOFORM};
 
+/// Author ORCID, as in CITATION.cff and the software report.
+pub const ORCID: &str = "0009-0001-3351-1179";
 const FONT400: &[u8] = include_bytes!("fonts/plex-mono-400.woff2");
 const FONT500: &[u8] = include_bytes!("fonts/plex-mono-500.woff2");
 
@@ -568,7 +570,7 @@ fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> Strin
     }
     let cite = if DOI.is_empty() { format!("<a href=\"{REPO}\">{REPO}</a>") } else { format!("DOI <a href=\"https://doi.org/{DOI}\">{DOI}</a>") };
     o.push_str(&format!(
-        "<footer><p>lpa-wgs {} · {} · {} {} · crc32 {}</p></footer>\n",
+        "<footer><p>lpa-wgs {} · Peter Jungwirth, PJ Labs, ORCID <a href=\"https://orcid.org/{ORCID}\">{ORCID}</a> · {} · {} {} · crc32 {}</p></footer>\n",
         esc(&val(&rep["version"])),
         cite,
         t("Ergebnisdatei", "Result file"),
