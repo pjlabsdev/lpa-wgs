@@ -13,6 +13,7 @@ rs41272114. Research use only.
 | [log](log.md) | run log PREFIX.log.jsonl / .log.txt (schema genome.log.v1) |
 | [mcp](mcp.md) | MCP server for agents (`lpa-wgs mcp`) |
 | [diag](diag.md) | diagnostic package (`lpa-wgs diag`) |
+| [update](update.md) | newer release from GitHub (`lpa-wgs update`) |
 | [switches](switches.md) | environment variables |
 | [errors](errors.md) | error codes |
 | [validate](validate.md) | `lpa-wgs-validate`: truth and accuracy |
