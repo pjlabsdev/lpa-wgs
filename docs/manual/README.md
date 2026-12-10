@@ -7,6 +7,8 @@ rs41272114. Research use only.
 | Page | Content |
 |---|---|
 | [run](run.md) | command line, inputs, threads, trace |
+| [build-refpack](build-refpack.md) | the reference built in for CRAM (`lpa-wgs build-refpack`) |
+| [extract](extract.md) | the read pairs taken from a BAM/CRAM as FASTQ (`lpa-wgs extract`) |
 | [method](method.md) | how the numbers are computed |
 | [output](output.md) | PREFIX.tsv and PREFIX.json (schema genome.lpa.v1) |
 | [report](report.md) | PREFIX.report.json (genome.report.v1) and the page PREFIX.html |

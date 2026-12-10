@@ -105,7 +105,7 @@ Download the package of your system from the
 `lpa-wgs-linux-x86_64.zip`, `lpa-wgs-windows-x86_64.zip`) and start `lpa-wgs-start.command`
 (macOS, Linux) or `lpa-wgs-start.bat` (Windows). By hand:
 
-    lpa-wgs SAMPLE.cram out/SAMPLE 8 GRCh38.fa
+    lpa-wgs SAMPLE.cram out/SAMPLE 8   # GRCh38/GRCh37 built in; other reference: add REF.fa
     lpa-wgs R1.fq.gz R2.fq.gz out/SAMPLE
 
 ## Documentation

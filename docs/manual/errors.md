@@ -36,7 +36,7 @@ Every way a run of lpa-wgs can end with an error has a stable code. The message 
 
 ## LW-E017
 
-**Reference missing for CRAM.** Cause: the CRAM file needs the reference FASTA it was compressed against, with its .fai index. What to do: give the reference FASTA as last argument and create its index with samtools faidx.
+**Reference needed for this CRAM.** Cause: the CRAM was compressed against a reference whose LPA part is not built into lpa-wgs (neither GRCh38 nor GRCh37), or a read needs reference bases outside the built-in window, or the given reference FASTA or its .fai is missing. What to do: give the reference FASTA the CRAM was made with as last argument and create its index with samtools faidx.
 
 ## LW-E018
 
