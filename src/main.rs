@@ -3,7 +3,7 @@ use serde_json::json;
 
 mod update;
 
-const TOOL: update::Tool = update::Tool { name: "lpa-wgs", repo: "pjlabsdev/lpa-wgs", no_update: "LPA_WGS_NO_UPDATE", lang: "LPA_WGS_LANG", version: env!("CARGO_PKG_VERSION") };
+const TOOL: update::Tool = update::Tool { name: "lpa-wgs", package: "lpa-wgs", repo: "pjlabsdev/lpa-wgs", no_update: "LPA_WGS_NO_UPDATE", lang: "LPA_WGS_LANG", version: env!("CARGO_PKG_VERSION") };
 
 fn usage() -> ! {
     eprintln!(
