@@ -1,6 +1,10 @@
 use lpawgs::{bamin, cn, db, details, errors, html, mcp, reads, report, runlog};
 use serde_json::json;
 
+mod update;
+
+const TOOL: update::Tool = update::Tool { name: "lpa-wgs", package: "lpa-wgs", repo: "pjlabsdev/lpa-wgs", no_update: "LPA_WGS_NO_UPDATE", lang: "LPA_WGS_LANG", version: env!("CARGO_PKG_VERSION") };
+
 fn usage() -> ! {
     eprintln!(
         "lpa-wgs {}
@@ -12,6 +16,7 @@ options: --trace rs10455872,kiv2,alleles   (details of these subjects in the run
   lpa-wgs report PREFIX.json [--text de|en]   (report part genome.report.v1)
   lpa-wgs diag PREFIX     diagnostic package of a run (log and version, no reads)
   lpa-wgs mcp             MCP server over stdio
+  lpa-wgs update [--check]  newer release from GitHub into the folder of this program
   lpa-wgs --version",
         env!("CARGO_PKG_VERSION")
     );
@@ -42,6 +47,8 @@ fn main() {
         }
         Some("mcp") => return mcp::run(),
         Some("diag") => return runlog::diag(&args[1..]),
+        // newer release from GitHub into the folder of this program (--check: only look)
+        Some("update") => return update::run(&TOOL, &args[1..]),
         Some("report") => return report::run(&args[1..]),
         Some("html") => return html::run(&args[1..]),
         _ => {}
@@ -59,6 +66,8 @@ fn main() {
     let aligned = is_aligned(&args[0]);
     let out = if aligned || args.len() == 2 { args[1].clone() } else { args[2].clone() };
     // the run log starts before anything else, so that every error of the run is in it
+    // in a terminal: offer a newer release before the run (LPA_WGS_NO_UPDATE=1 switches it off)
+    update::on_start(&TOOL);
     if let Err(e) = runlog::start(&out) {
         errors::fail("LW-E020", &format!("{out}.log.jsonl: {e}"));
     }

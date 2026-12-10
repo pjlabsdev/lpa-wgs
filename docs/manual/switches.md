@@ -7,7 +7,7 @@
 | `LPA_GT_READS` | on | `0` takes the genotype from the median 31-mer counts at the site instead of one vote per read |
 | `LPA_MIN_GQ` | 20 | genotype quality needed for a call |
 | `LPA_WGS_LANG` | from `LANG` | first language of the page PREFIX.html (`de` or `en`) |
-| `LPA_WGS_NO_UPDATE` | off | `1`: the start file does not look for a new release |
+| `LPA_WGS_NO_UPDATE` | off | `1`: neither the start file nor the program (`lpa-wgs update`, check at the start of a run in a terminal) looks for a new release |
 | `LPA_TRACE` | none | subjects followed in the run log, as `--trace` |
 | `LPA_IO_RETRIES` | 6 | retries of a failed read of a BAM/CRAM (waits 5, 10, 20 ... s) |
 | `LPA_TEST_IO_FAULT` | none | testing only: one I/O fault after N records |
