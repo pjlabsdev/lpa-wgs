@@ -42,5 +42,10 @@ fn page_with_details_tab_figures_and_switches_without_script() {
     for want in ["Genkarte von LPA", "Gene map of LPA", "Reads je Variante", "Reads per variant", "KIV-2-Kopien entlang der Wiederholung", "Verteilung der Allel-Marker", "Tiefe je 10-kb-Block", "Entscheidungen des Programms", "Decisions of the program", "Parameter des Laufs"] {
         assert!(h.contains(want), "{want} missing");
     }
+    // head: one input cell with file, assembly and reference, no own reference cell
+    assert!(h.contains("no_unplaced.bam · GRCh38 · Referenz: eingebaut"), "input line (de)");
+    assert!(h.contains("no_unplaced.bam · GRCh38 · reference: built in"), "input line (en)");
+    assert!(!h.contains("GRCh38 LPA"), "the reference is not named twice");
+    assert_eq!(h.matches("built into the program (chr6:160,450,000-160,700,000)").count(), 1, "reference explained in the input tooltip");
     let _ = std::fs::remove_dir_all(&dir);
 }
