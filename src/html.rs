@@ -49,8 +49,8 @@ h1{font-size:30px;line-height:1.2;font-weight:500;margin:0;letter-spacing:-.01em
 h2{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--soft-fg);margin:40px 0 12px}
 nav.tabs{margin:28px 0 4px}
 .ruo{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-t);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;display:inline-block;padding:3px 12px;margin:0 0 22px}
-.head{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:22px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.head div{padding:12px 16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);min-width:0}.head div:nth-child(4n){border-right:0}.head div:nth-last-child(-n+4){border-bottom:0}
+.head{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:22px;background:var(--hair);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.head div{padding:12px 16px;background:var(--surface);min-width:0}.head div.w2{grid-column:span 2}
 .head span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg)}.head b{display:block;font-weight:500;font-size:13px;margin-top:3px;overflow-wrap:anywhere}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}
 .card{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);padding:18px 18px 16px;box-shadow:var(--shadow)}
@@ -118,7 +118,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:18px;color:v
 footer p{margin:6px 0}
 @page{size:A4;margin:16mm 14mm 18mm;@bottom-right{content:counter(page) ' / ' counter(pages);font:400 9px 'IBM Plex Mono',monospace;color:#6E6C63}@bottom-left{content:'lpa-wgs · RUO';font:400 9px 'IBM Plex Mono',monospace;color:#6E6C63}}
 @media print{.bar,nav.tabs{display:none}section.tab-r,section.tab-d{display:block!important}section.tab-d{break-before:page}summary:after{display:none}#tt{display:none}.tip{text-decoration:none}:root{--bg:#fff;--surface:#fff;--fg:#141413;--mut:#3F3E38;--soft-fg:#6E6C63;--line:#D8D5C7;--hair:rgba(216,213,199,.78);--acc-t:#8a6e00;--ok:#248A3D;--okdot:#34C759;--warn:#8a6e00;--soft:#F2F0E8;--f1:#C2410C;--f2:#9A7400;--f3:#4D7C0F;--f4:#0E7490;--shadow:none}main{padding:0;max-width:none}a{color:inherit}tr,summary,.kv,svg{break-inside:avoid}h2,h4{break-after:avoid}body{font-size:11px}.card,.panel,details,.legend{box-shadow:none}.head{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:720px){.cards{grid-template-columns:repeat(2,1fr)}h1{font-size:24px}.panel,details{padding-left:14px;padding-right:14px}#tt{max-width:calc(100vw - 16px)}.head{grid-template-columns:repeat(2,1fr)}.head div:nth-child(4n){border-right:1px solid var(--hair)}.head div:nth-child(2n){border-right:0}.head div:nth-last-child(-n+4){border-bottom:1px solid var(--hair)}.head div:nth-last-child(-n+2){border-bottom:0}}
+@media (max-width:720px){.cards{grid-template-columns:repeat(2,1fr)}h1{font-size:24px}.panel,details{padding-left:14px;padding-right:14px}#tt{max-width:calc(100vw - 16px)}.head{grid-template-columns:repeat(2,1fr)}}
 "#;
 
 const JS: &str = r#"
@@ -395,6 +395,33 @@ fn fig_profile(det: &Value, rep: &Value, de: bool) -> String {
     s
 }
 
+/// the value of the head cell "Input": `FILE · ASSEMBLY · reference: built in` (the same line in all
+/// four tools); FASTQ has no assembly; a given reference FASTA is named instead of "built in". From
+/// the run log (mode and inputs of the header, the build decided from the BAM/CRAM header); a result
+/// without run log shows only "-".
+fn input_line(inputs: &[Value], log: &[Value], de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let Some(hd) = log.iter().find(|e| e["kind"] == "header") else { return "-".into() };
+    let name = |x: &Value| esc(x["name"].as_str().unwrap_or("-"));
+    let aligned = hd["mode"] == "bam/cram";
+    let files: Vec<String> = inputs.iter().take(if aligned { 1 } else { inputs.len() }).map(name).collect();
+    let mut parts = vec![if files.is_empty() { "-".to_string() } else { files.join(", ") }];
+    if aligned {
+        let build = log.iter().find(|e| e["kind"] == "decision" && e["subject"] == "reference").and_then(|e| e["values"]["build"].as_str());
+        match build {
+            Some("GRCh37") => parts.push(t("GRCh37, auf GRCh38 umgerechnet", "GRCh37, lifted to GRCh38").into()),
+            Some(b) => parts.push(esc(b)),
+            None => {}
+        }
+    }
+    let reference = match inputs.get(1).filter(|_| aligned) {
+        Some(fa) => name(fa),
+        None => t("eingebaut", "built in").into(),
+    };
+    parts.push(format!("{} {reference}", t("Referenz:", "reference:")));
+    parts.join(" · ")
+}
+
 fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> String {
     let m = part["messages"][if de { "de" } else { "en" }].as_str().unwrap_or("").to_string();
     let r = |t: &Value| esc(&crate::report::resolve(&m, t));
@@ -410,17 +437,18 @@ fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> Strin
 
     let sample = h["sample"].as_str().unwrap_or("");
     o.push_str(&format!("<div class=\"ruo\">{}</div>\n<div class=\"eyebrow\">{}</div><h1>{}</h1>\n", r(&h["notice"]), t("LPA aus dem Genom", "LPA from the genome"), esc(sample)));
-    let inputs: Vec<String> = list(&h["inputs"]).iter().map(|x| esc(x["name"].as_str().unwrap_or(""))).collect();
-    let in_tip: Vec<String> = list(&h["inputs"]).iter().map(|x| format!("{} · {} bytes · crc32 {} ({})", x["name"].as_str().unwrap_or(""), val(&x["bytes"]), val(&x["crc32"]), val(&x["crc32_scope"]))).collect();
+    let all_in = list(&h["inputs"]);
+    let mut in_tip: Vec<String> = all_in.iter().map(|x| format!("{} · {} bytes · crc32 {} ({})", x["name"].as_str().unwrap_or(""), val(&x["bytes"]), val(&x["crc32"]), val(&x["crc32_scope"]))).collect();
+    in_tip.push(t("Referenz: im Programm eingebautes Fenster von GRCh38 um das LPA-Gen (chr6:160 450 000-160 700 000); GRCh37-Eingaben werden umgerechnet.", "Reference: window of GRCh38 around the LPA gene built into the program (chr6:160,450,000-160,700,000); GRCh37 input is converted.").into());
+    let input = input_line(&all_in, log, de);
     let crc = h["result"]["crc32"].as_str().unwrap_or("").to_uppercase();
     let qok = part["quality"]["ok"].as_bool();
     let cells = [
         (tip(t("Probe", "Sample"), t("Name der Probe, aus dem Namen der Ausgabedateien.", "Name of the sample, from the name of the output files.")), esc(sample)),
         (tip(t("Berichtsnummer", "Report number"), t("Prüfsumme (CRC32) der Ergebnisdatei: gleiches Ergebnis, gleiche Nummer; jede Änderung gibt eine andere.", "Checksum (CRC32) of the result file: same result, same number; any change gives another.")), format!("LPA-{}", esc(&crc))),
-        (tip(t("Eingabe", "Input"), &if in_tip.is_empty() { "-".to_string() } else { in_tip.join("\n") }), if inputs.is_empty() { "-".into() } else { inputs.join(", ") }),
+        (tip(t("Eingabe", "Input"), &in_tip.join("\n")), input),
         (tip(t("Laufzeit", "Run time"), t("Dauer des Laufs von der Eingabe bis zum Ergebnis.", "Time of the run from input to result.")), h["runtime_s"].as_f64().map(|s| format!("{s:.1} s")).unwrap_or("-".into())),
         (tip(t("Software", "Software"), &format!("lpa-wgs {} · commit {}", val(&rep["version"]), val(&h["commit"]))), format!("lpa-wgs {}", esc(&val(&rep["version"])))),
-        (tip(t("Referenz", "Reference"), t("Im Programm eingebautes Fenster von GRCh38 um das LPA-Gen (chr6:160 450 000-160 700 000); GRCh37-Eingaben werden umgerechnet.", "Window of GRCh38 around the LPA gene built into the program (chr6:160,450,000-160,700,000); GRCh37 input is converted.")), "GRCh38 LPA".to_string()),
         (
             tip(t("Tiefe", "Depth"), t("Mittlere Zählung (k-mer-Tiefe) der 31-mere aus dem Einzelkopie-Teil von LPA; diese Tiefe gilt als zwei Kopien. Eine k-mer-Tiefe ist kleiner als die Basentiefe.", "Mean count (k-mer depth) of the 31-mers from the single-copy part of LPA; this depth counts as two copies. A k-mer depth is lower than the base depth.")),
             format!("{:.1}", kv["norm_depth"].as_f64().unwrap_or(0.0)),
@@ -435,8 +463,9 @@ fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> Strin
         ),
     ];
     o.push_str("<div class=\"head\">");
-    for (a, b) in cells {
-        o.push_str(&format!("<div><span>{a}</span><b>{b}</b></div>"));
+    // the input line is longer than the other values: it takes two columns
+    for (i, (a, b)) in cells.into_iter().enumerate() {
+        o.push_str(&format!("<div{}><span>{a}</span><b>{b}</b></div>", if i == 2 { " class=\"w2\"" } else { "" }));
     }
     o.push_str("</div>\n");
     let has_det = det.is_object();
@@ -791,6 +820,25 @@ pub fn run(a: &[String]) {
 
 #[cfg(test)]
 mod tests {
+    /// the head cell "Input": file, assembly, reference; built in unless a FASTA was given
+    #[test]
+    fn input_line_names_file_assembly_and_reference() {
+        use serde_json::json;
+        let f = |n: &str| json!({"name": n});
+        let head = |mode: &str| json!({"kind": "header", "mode": mode});
+        let build = |b: &str| json!({"kind": "decision", "subject": "reference", "values": {"build": b}});
+        let cram = [f("s.cram")];
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh38")], true), "s.cram · GRCh38 · Referenz: eingebaut");
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh38")], false), "s.cram · GRCh38 · reference: built in");
+        let fa = [f("s.cram"), f("hs38d1.fa")];
+        assert_eq!(super::input_line(&fa, &[head("bam/cram"), build("GRCh38")], true), "s.cram · GRCh38 · Referenz: hs38d1.fa");
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh37")], true), "s.cram · GRCh37, auf GRCh38 umgerechnet · Referenz: eingebaut");
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh37")], false), "s.cram · GRCh37, lifted to GRCh38 · reference: built in");
+        let fq = [f("r1.fq.gz"), f("r2.fq.gz")];
+        assert_eq!(super::input_line(&fq, &[head("fastq pair")], true), "r1.fq.gz, r2.fq.gz · Referenz: eingebaut");
+        assert_eq!(super::input_line(&[], &[], true), "-", "a result without run log");
+    }
+
     /// head and cells of a column are set the same way: right only when every cell is a number
     #[test]
     fn columns_line_up() {
