@@ -53,24 +53,24 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
   {"y": 560, "label": "PROTOKOLL", "label_en": "RUN LOG"}
  ],
  "boxes": [
-  {"id": "win", "x": 20, "y": 44, "w": 210, "h": 60, "kind": "in", "title": "GRCh38-Fenster", "lines": ["chr6:160,45-160,70 Mb"], "title_en": "GRCh38 window", "lines_en": ["chr6:160.45-160.70 Mb"]},
-  {"id": "mk", "x": 20, "y": 130, "w": 210, "h": 60, "kind": "in", "title": "Allel-Marker", "lines": ["580 31-mere"], "title_en": "Allele markers", "lines_en": ["580 31-mers"]},
-  {"id": "panel", "x": 250, "y": 44, "w": 220, "h": 146, "kind": "step", "title": "Panel bauen", "lines": ["KIV-2: 31-mere, die", "6x im Block stehen;", "Einzelkopie-Teil LPA;", "3 SNP-Stellen;", "Genomfilter (GRCh38)"], "title_en": "Build the panel", "lines_en": ["KIV-2: 31-mers found", "6x in the block;", "single-copy part LPA;", "3 SNP sites;", "genome filter (GRCh38)"]},
-  {"id": "db", "x": 510, "y": 110, "w": 460, "h": 80, "kind": "data", "title": "Panel im Speicher", "lines": ["KIV-2-, Einzelkopie-, SNP- und", "Marker-31-mere"], "title_en": "Panel in memory", "lines_en": ["KIV-2, single-copy, SNP and", "marker 31-mers"]},
-  {"id": "fq", "x": 20, "y": 256, "w": 152, "h": 70, "kind": "in", "title": "FASTQ", "lines": ["Paar, einzeln", "oder Strom"], "title_en": "FASTQ", "lines_en": ["pair, single", "or stream"]},
-  {"id": "bam", "x": 20, "y": 400, "w": 152, "h": 80, "kind": "in", "title": "BAM / CRAM", "lines": ["mit Index;", "CRAM ohne FASTA"], "title_en": "BAM / CRAM", "lines_en": ["with index;", "CRAM, no FASTA"]},
-  {"id": "rfq", "x": 188, "y": 256, "w": 162, "h": 70, "kind": "step", "title": "Lesen FASTQ", "lines": ["alle Reads,", "mehrere Threads"], "title_en": "Read FASTQ", "lines_en": ["all reads,", "several threads"]},
-  {"id": "rbam", "x": 188, "y": 400, "w": 162, "h": 80, "kind": "step", "title": "Lesen BAM/CRAM", "lines": ["LPA-Fenster chr6", "+ Reads ohne Ort"], "title_en": "Read BAM/CRAM", "lines_en": ["LPA window chr6", "+ unplaced reads"]},
-  {"id": "cnt", "x": 366, "y": 256, "w": 180, "h": 236, "kind": "step", "title": "Zählen", "lines": ["kanonische 31-mere", "je Read gegen", "das Panel;", "Mates ohne Partner", "fallen weg"], "title_en": "Count", "lines_en": ["canonical 31-mers", "per read against", "the panel;", "mates without", "partner dropped"]},
-  {"id": "cn", "x": 562, "y": 256, "w": 180, "h": 112, "kind": "core", "title": "KIV-2-Kopien", "lines": ["2 x Mittel KIV-2 /", "Mittel Einzelkopie", "95 %: 10-kb-Blöcke"], "title_en": "KIV-2 copies", "lines_en": ["2 x mean KIV-2 /", "mean single-copy", "95 %: 10 kb blocks"]},
-  {"id": "al", "x": 758, "y": 256, "w": 170, "h": 112, "kind": "core", "title": "Allele", "lines": ["Marker-Tiefe /", "KIV-2-Tiefe;", "Gipfel p und 1-p;", "mind. 40 Marker"], "title_en": "Alleles", "lines_en": ["marker depth /", "KIV-2 depth;", "peaks p and 1-p;", "at least 40"]},
-  {"id": "gt", "x": 562, "y": 392, "w": 180, "h": 100, "kind": "core", "title": "Genotypen", "lines": ["Stimme je Read;", "Binomialmodell;", "GQ < 20: unsicher"], "title_en": "Genotypes", "lines_en": ["one vote per read;", "binomial model;", "GQ < 20: unsure"]},
-  {"id": "wr", "x": 944, "y": 256, "w": 108, "h": 236, "kind": "step", "title": "Schreiben", "lines": ["5 Dateien"], "title_en": "Write", "lines_en": ["5 files"]},
-  {"id": "o1", "x": 1068, "y": 256, "w": 172, "h": 44, "kind": "out", "title": "PREFIX.tsv, .json", "lines": [], "title_en": "PREFIX.tsv, .json", "lines_en": []},
-  {"id": "o2", "x": 1068, "y": 316, "w": 172, "h": 44, "kind": "out", "title": ".details.json", "lines": [], "title_en": ".details.json", "lines_en": []},
-  {"id": "o3", "x": 1068, "y": 376, "w": 172, "h": 44, "kind": "out", "title": ".report.json", "lines": [], "title_en": ".report.json", "lines_en": []},
-  {"id": "o4", "x": 1068, "y": 436, "w": 172, "h": 44, "kind": "out", "title": ".html (DE/EN)", "lines": [], "title_en": ".html (DE/EN)", "lines_en": []},
-  {"id": "log", "x": 366, "y": 584, "w": 874, "h": 60, "kind": "out", "title": "PREFIX.log.jsonl und .log.txt", "lines": ["Kopf, jeder Schritt mit Zählungen, jede Entscheidung mit Grund und Wert, Fehlercodes"], "title_en": "PREFIX.log.jsonl and .log.txt", "lines_en": ["header, every step with counts, every decision with reason and value, error codes"]}
+  {"id": "win", "x": 20, "y": 44, "w": 226, "h": 60, "kind": "in", "title": "GRCh38-Fenster", "lines": ["chr6:160,45-160,70 Mb"], "title_en": "GRCh38 window", "lines_en": ["chr6:160.45-160.70 Mb"]},
+  {"id": "mk", "x": 20, "y": 130, "w": 226, "h": 60, "kind": "in", "title": "Allel-Marker", "lines": ["580 31-mere"], "title_en": "Allele markers", "lines_en": ["580 31-mers"]},
+  {"id": "panel", "x": 262, "y": 44, "w": 236, "h": 146, "kind": "step", "title": "Panel bauen", "lines": ["KIV-2: 31-mere, die", "6x im Block stehen;", "Einzelkopie-Teil LPA;", "3 SNP-Stellen;", "Genomfilter (GRCh38)"], "title_en": "Build the panel", "lines_en": ["KIV-2: 31-mers found", "6x in the block;", "single-copy part LPA;", "3 SNP sites;", "genome filter (GRCh38)"]},
+  {"id": "db", "x": 520, "y": 110, "w": 450, "h": 80, "kind": "data", "title": "Panel im Speicher", "lines": ["KIV-2-, Einzelkopie-, SNP- und", "Marker-31-mere"], "title_en": "Panel in memory", "lines_en": ["KIV-2, single-copy, SNP and", "marker 31-mers"]},
+  {"id": "fq", "x": 20, "y": 256, "w": 156, "h": 96, "kind": "in", "title": "FASTQ", "lines": ["Paar, einzeln", "oder Strom"], "title_en": "FASTQ", "lines_en": ["pair, single", "or stream"]},
+  {"id": "bam", "x": 20, "y": 400, "w": 156, "h": 96, "kind": "in", "title": "BAM / CRAM", "lines": ["mit Index;", "CRAM ohne FASTA"], "title_en": "BAM / CRAM", "lines_en": ["with index;", "CRAM, no FASTA"]},
+  {"id": "rfq", "x": 192, "y": 256, "w": 158, "h": 96, "kind": "step", "title": "Lesen FASTQ", "lines": ["alle Reads,", "mehrere", "Threads"], "title_en": "Read FASTQ", "lines_en": ["all reads,", "several", "threads"]},
+  {"id": "rbam", "x": 192, "y": 400, "w": 158, "h": 96, "kind": "step", "title": "Lesen BAM/CRAM", "lines": ["LPA-Fenster", "chr6 und", "Reads ohne Ort"], "title_en": "Read BAM/CRAM", "lines_en": ["LPA window", "chr6 and", "unplaced reads"]},
+  {"id": "cnt", "x": 366, "y": 256, "w": 180, "h": 236, "kind": "step", "title": "Zählen", "lines": ["kanonische", "31-mere je Read", "gegen das Panel;", "Mates ohne", "Partner", "fallen weg"], "title_en": "Count", "lines_en": ["canonical", "31-mers per read", "against the", "panel; mates", "without partner", "dropped"]},
+  {"id": "cn", "x": 562, "y": 256, "w": 180, "h": 116, "kind": "core", "title": "KIV-2-Kopien", "lines": ["2 x Mittel KIV-2 /", "Mittel Einzelkopie", "95 %:", "10-kb-Blöcke"], "title_en": "KIV-2 copies", "lines_en": ["2 x mean KIV-2 /", "mean single-copy", "95 %: 10 kb", "blocks"]},
+  {"id": "al", "x": 758, "y": 256, "w": 170, "h": 136, "kind": "core", "title": "Allele", "lines": ["Marker-Tiefe /", "KIV-2-Tiefe;", "Gipfel p und", "1-p;", "mind. 40 Marker"], "title_en": "Alleles", "lines_en": ["marker depth /", "KIV-2 depth;", "peaks p and", "1-p; at least", "40 markers"]},
+  {"id": "gt", "x": 562, "y": 392, "w": 180, "h": 116, "kind": "core", "title": "Genotypen", "lines": ["Stimme", "je Read;", "Binomialmodell;", "GQ < 20: unsicher"], "title_en": "Genotypes", "lines_en": ["one vote", "per read;", "binomial model;", "GQ < 20: unsure"]},
+  {"id": "wr", "x": 944, "y": 256, "w": 100, "h": 236, "kind": "step", "title": "Schreiben", "lines": ["5 Dateien"], "title_en": "Write", "lines_en": ["5 files"]},
+  {"id": "o1", "x": 1062, "y": 256, "w": 188, "h": 44, "kind": "out", "title": "PREFIX.tsv, .json", "lines": [], "title_en": "PREFIX.tsv, .json", "lines_en": []},
+  {"id": "o2", "x": 1062, "y": 316, "w": 188, "h": 44, "kind": "out", "title": ".details.json", "lines": [], "title_en": ".details.json", "lines_en": []},
+  {"id": "o3", "x": 1062, "y": 376, "w": 188, "h": 44, "kind": "out", "title": ".report.json", "lines": [], "title_en": ".report.json", "lines_en": []},
+  {"id": "o4", "x": 1062, "y": 436, "w": 188, "h": 44, "kind": "out", "title": ".html (DE/EN)", "lines": [], "title_en": ".html (DE/EN)", "lines_en": []},
+  {"id": "log", "x": 366, "y": 584, "w": 884, "h": 60, "kind": "out", "title": "PREFIX.log.jsonl und .log.txt", "lines": ["Kopf, jeder Schritt mit Zählungen, jede Entscheidung mit Grund und Wert, Fehlercodes"], "title_en": "PREFIX.log.jsonl and .log.txt", "lines_en": ["header, every step with counts, every decision with reason and value, error codes"]}
  ],
  "arrows": [
   {"from": "win", "to": "panel", "route": "h"},
@@ -105,7 +105,7 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
 const d=JSON.parse(document.getElementById('schema-data').textContent),s=document.getElementById('svg'),N='http://www.w3.org/2000/svg';
 const el=(t,a,p)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);(p||s).appendChild(e);return e};
 const defs=el('defs',{});const m=el('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto'},defs);el('path',{d:'M0 0L10 5L0 10z',fill:'currentColor'},m);
-for(const l of d.lanes){const t=el('text',{x:20,y:l.y,'font-size':15,'font-weight':500,style:'fill:var(--acc)'});t.textContent=l.label;el('line',{x1:20,y1:l.y+8,x2:1240,y2:l.y+8,stroke:'currentColor','stroke-opacity':.25})}
+for(const l of d.lanes){const t=el('text',{x:20,y:l.y,'font-size':15,'font-weight':500,style:'fill:var(--acc-t)'});t.textContent=l.label;el('line',{x1:20,y1:l.y+8,x2:1250,y2:l.y+8,stroke:'currentColor','stroke-opacity':.25})}
 const B={};for(const b of d.boxes){B[b.id]=b;const gold=b.kind==='data'||b.kind==='core';
 el('rect',{x:b.x,y:b.y,width:b.w,height:b.h,rx:5,fill:'none',stroke:gold?'var(--acc)':'currentColor','stroke-width':gold?2:1.2,'stroke-dasharray':b.kind==='out'?'4 3':''}).style.stroke=gold?'var(--acc)':'';
 const t=el('text',{x:b.x+8,y:b.y+22,'font-size':15,'font-weight':500});t.textContent=b.title;

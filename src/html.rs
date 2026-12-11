@@ -48,7 +48,7 @@ body:has(#T-r:checked) section.tab-d,body:has(#T-d:checked) section.tab-r{displa
 h1{font-size:30px;line-height:1.2;font-weight:500;margin:0;letter-spacing:-.01em}
 h2{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--soft-fg);margin:40px 0 12px}
 nav.tabs{margin:28px 0 4px}
-.ruo{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-t);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;display:inline-block;padding:3px 12px;margin:0 0 22px}
+.ruo{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-t);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:14px;display:inline-block;line-height:1.5;padding:4px 14px;margin:0 0 22px}
 .head{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:22px;background:var(--hair);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .head div{padding:12px 16px;background:var(--surface);min-width:0}.head div.w2{grid-column:span 2}
 .head span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg)}.head b{display:block;font-weight:500;font-size:13px;margin-top:3px;overflow-wrap:anywhere}.head b span.nw{display:inline-block;max-width:100%;box-sizing:border-box;padding-left:2ch;text-indent:-2ch;font-size:inherit;letter-spacing:normal;text-transform:none;color:inherit;margin:0}
@@ -194,13 +194,27 @@ fn kiv2_plot(rep: &Value, de: bool) -> String {
             s.push_str(&format!("<line class=\"grid\" x1=\"{x:.1}\" y1=\"{}\" x2=\"{x:.1}\" y2=\"{}\"/><text class=\"ax\" x=\"{x:.1}\" y=\"{}\" text-anchor=\"middle\">{v:.0}</text>", y - 14.0, y + 14.0, y + 30.0));
             v += 5.0;
         }
-        for (val, cls) in [(a, "s"), (b, "g")] {
-            let x = sx(val, max_a, l, pw);
-            s.push_str(&format!("<circle class=\"dot al {cls}\" cx=\"{x:.1}\" cy=\"{y}\" r=\"6\"/><text class=\"vl\" x=\"{x:.1}\" y=\"{}\" text-anchor=\"middle\">{val:.1}</text>", y - 18.0));
+        let (xa, xb) = (sx(a, max_a, l, pw), sx(b, max_a, l, pw));
+        let (ta, tb) = label_x(xa, xb, &format!("{a:.1}"), &format!("{b:.1}"));
+        for (val, x, tx, cls) in [(a, xa, ta, "s"), (b, xb, tb, "g")] {
+            s.push_str(&format!("<circle class=\"dot al {cls}\" cx=\"{x:.1}\" cy=\"{y}\" r=\"6\"/><text class=\"vl\" x=\"{tx:.1}\" y=\"{}\" text-anchor=\"middle\">{val:.1}</text>", y - 18.0));
         }
     }
     s.push_str(&format!("<text class=\"axt\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{}</text></svg>", l + pw / 2.0, h - 2.0, t("KIV-2-KOPIEN", "KIV-2 COPIES")));
     s
+}
+
+/// centres of the value labels above the two allele dots (11 px Plex Mono, 0.6 em per character):
+/// where the labels would touch, both move apart by the same amount around their middle, so that
+/// 8 px stay between them; the smaller allele stays on the left
+fn label_x(xa: f64, xb: f64, a: &str, b: &str) -> (f64, f64) {
+    let (wa, wb) = (a.chars().count() as f64 * 6.6, b.chars().count() as f64 * 6.6);
+    let need = (wa + wb) / 2.0 + 8.0;
+    if xb - xa >= need {
+        return (xa, xb);
+    }
+    let mid = (xa + xb) / 2.0 + (wa - wb) / 4.0;
+    (mid - need / 2.0, mid + need / 2.0)
 }
 
 /// x of a GRCh38 position in the window on a scale from `l` to `l + w`
@@ -849,6 +863,20 @@ mod tests {
         assert!(t.contains("<td class=\"g\">x</td><td class=\"n\">12.5</td><td class=\"n\">0/1</td><td class=\"\">4</td>"), "{t}");
         // every table of the page goes through grid: no cell is set right under a head set left
         assert_eq!(super::CSS.matches("td.n,th.n{text-align:right").count(), 1);
+    }
+
+    /// the value labels of two close alleles do not overlap; labels far apart stay above their dots
+    #[test]
+    fn allele_labels_apart() {
+        for (xa, xb) in [(300.0, 300.0), (300.0, 310.0), (300.0, 330.0), (300.0, 500.0)] {
+            let (a, b) = super::label_x(xa, xb, "18.6", "19.3");
+            assert!(b - a >= 4.0 * 6.6 + 8.0 - 1e-9, "{xa} {xb}: {a} {b}");
+            assert!(a <= b);
+        }
+        assert_eq!(super::label_x(300.0, 500.0, "10.2", "14.4"), (300.0, 500.0));
+        // labels of different length: the gap between their edges is 8 px
+        let (a, b) = super::label_x(300.0, 300.0, "9.5", "10.0");
+        assert!(((b - 13.2) - (a + 9.9) - 8.0).abs() < 1e-9, "{a} {b}");
     }
 
     /// the page shows the numbers of the result in both languages, and no message stays unresolved
