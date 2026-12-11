@@ -31,6 +31,37 @@ the section "Unreleased" of [CHANGELOG.md](CHANGELOG.md); the numbers below are 
   JavaScript), the report part `PREFIX.report.json` for Genome, and a run log with every decision
   and stable error codes. MCP server: `lpa-wgs mcp`.
 
+## Quickstart
+
+```bash
+# macOS (Linux: lpa-wgs-linux-x86_64.tar.gz; Windows: the .zip and lpa-wgs-start.bat, see Start)
+curl -fsSL https://github.com/pjlabsdev/lpa-wgs/releases/latest/download/lpa-wgs-macos.tar.gz | tar xz
+bash lpa-wgs/lpa-wgs-start.command
+# drag a BAM, CRAM or FASTQ (R1) into the window and press Enter; the result page opens
+```
+
+Nothing to set up first: the LPA panel is built into the program. From the command line:
+
+```bash
+lpa-wgs/lpa-wgs sample.bam out/sample      # 30x whole-genome BAM: under a second
+open out/sample.html                       # Linux: xdg-open
+```
+
+## Why this is different
+
+- **KIV-2 copy number you can trust, with an interval.** On 57 HGSVC3 genomes it had never seen
+  (assembly truth, measured once with the frozen version) the mean error is 0.75 copies against
+  3.75 for KILDA; 42 genomes within 1 copy against 0, and the 95 % interval covers the truth in 56.
+  KILDA gives no interval.
+- **No wrong genotype** of the Lp(a) variants rs10455872, rs3798220 and rs41272114 in any set:
+  170 right on the unseen genomes; with too few reads it says uncertain instead of guessing.
+- **Much faster:** 0.43 s and 58 MB from a 30x BAM against 5683 s and 7.3 GB for
+  KILDA (HG002, Apple M5); 263 s from the FASTQ pair against 2873 s.
+- **One program, nothing to download besides it:** Rust, no jellyfish, no reference data;
+  macOS, Linux and Windows; FASTQ, BAM and CRAM; MCP server for agents (`lpa-wgs mcp`).
+
+All numbers come from `validation/results` and are explained in the tables below.
+
 ## Validation
 
 Truth: haplotype-resolved assemblies of the Human Pangenome Reference Consortium (HPRC); KIV-2
@@ -113,6 +144,11 @@ Download the package of your system from the
 - [How it works, step by step](docs/ablauf.html) (German: [docs/ablauf.de.html](docs/ablauf.de.html); open the file in a browser)
 - [Manual](docs/manual/README.md): commands, method, files, switches, run log, error codes, MCP server
 - [Validation](validation/README.md) and [changes](CHANGELOG.md)
+
+## Contributing
+
+Bug reports, validation results and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Most wanted: samples with measured apo(a) isoform size or Lp(a) level next to the genome, and validation on other sequencing platforms.
 
 ## Citation
 
