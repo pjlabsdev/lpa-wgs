@@ -109,6 +109,11 @@ fn points(path: &str) -> Vec<(f64, f64, Option<f64>)> {
         .collect()
 }
 
+/// text size of figure 1: 1260 units are 510 pt wide in the printed report, so 16.6 units are 6.7 pt,
+/// as large as the smallest text of the other figures (10 of 760 units); tests/ablauf.rs checks
+/// that the English text fits its box at this size
+const SCHEMA_PX: f64 = 16.6;
+
 /// figure 1: the function figure, from the schema data of docs/ablauf.html, English labels
 fn fig_schema() -> String {
     let a = ABLAUF.find("id=\"schema-data\">").unwrap() + "id=\"schema-data\">".len();
@@ -117,8 +122,8 @@ fn fig_schema() -> String {
     let mut o = vec![format!(r#"<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="{INK}"/></marker></defs>"#)];
     for l in d["lanes"].as_array().unwrap() {
         let y = l["y"].as_f64().unwrap();
-        o.push(text(20.0, y, l["label_en"].as_str().unwrap(), 15.0, "start", GOLD, 500));
-        o.push(line(20.0, y + 8.0, 1240.0, y + 8.0, LINE, 1.0));
+        o.push(text(20.0, y, l["label_en"].as_str().unwrap(), SCHEMA_PX, "start", GOLD, 500));
+        o.push(line(20.0, y + 8.0, 1250.0, y + 8.0, LINE, 1.0));
     }
     let mut boxes: HashMap<String, (f64, f64, f64, f64)> = HashMap::new();
     for bx in d["boxes"].as_array().unwrap() {
@@ -129,9 +134,9 @@ fn fig_schema() -> String {
         let gold = kind == "data" || kind == "core";
         let dash = if kind == "out" { r#" stroke-dasharray="4 3""# } else { "" };
         o.push(format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="none" stroke="{}" stroke-width="{}"{dash}/>"#, if gold { GOLD } else { INK }, if gold { 2.0 } else { 1.2 }));
-        o.push(text(x + 8.0, y + 22.0, bx["title_en"].as_str().unwrap(), 15.0, "start", INK, 500));
+        o.push(text(x + 8.0, y + 24.0, bx["title_en"].as_str().unwrap(), SCHEMA_PX, "start", INK, 500));
         for (i, l) in bx["lines_en"].as_array().unwrap().iter().enumerate() {
-            o.push(text(x + 8.0, y + 40.0 + i as f64 * 19.0, l.as_str().unwrap(), 15.0, "start", SUB, 400));
+            o.push(text(x + 8.0, y + 44.0 + i as f64 * 20.0, l.as_str().unwrap(), SCHEMA_PX, "start", SUB, 400));
         }
     }
     // the same routing as the drawing script and tests/ablauf.rs
@@ -167,11 +172,11 @@ fn fig_scatter(p: &[(f64, f64, Option<f64>)], title: &str) -> String {
         o.push(format!(r#"<line x1="{x0:.1}" y1="{y0:.1}" x2="{:.1}" y2="{top:.1}" stroke="{SUB}" stroke-width="0.8" stroke-dasharray="3 3"/>"#, x0 + side));
         let mut t = 0.0;
         while t <= max + 1e-9 {
-            o.push(text(x0 + t * sx, y0 + 14.0, &format!("{t:.0}"), 9.5, "middle", SUB, 400));
-            o.push(text(x0 - 6.0, y0 - t * sx + 3.0, &format!("{t:.0}"), 9.5, "end", SUB, 400));
+            o.push(text(x0 + t * sx, y0 + 14.0, &format!("{t:.0}"), 10.0, "middle", SUB, 400));
+            o.push(text(x0 - 6.0, y0 - t * sx + 3.0, &format!("{t:.0}"), 10.0, "end", SUB, 400));
             t += 10.0;
         }
-        o.push(text(x0 + side / 2.0, y0 + 30.0, "KIV-2 copies, truth (both haplotypes)", 9.5, "middle", SUB, 400));
+        o.push(text(x0 + side / 2.0, y0 + 30.0, "KIV-2 copies, truth (both haplotypes)", 10.0, "middle", SUB, 400));
         for &(tr, ours, ki) in p {
             let v = if j == 0 { Some(ours) } else { ki };
             if let Some(v) = v {
@@ -179,7 +184,7 @@ fn fig_scatter(p: &[(f64, f64, Option<f64>)], title: &str) -> String {
             }
         }
     }
-    o.push(format!(r#"<text x="12" y="{:.1}" transform="rotate(-90 12 {:.1})" text-anchor="middle" fill="{SUB}" style="font-family:{FONT};font-size:9.5px;">KIV-2 copies, estimate from the reads</text>"#, top + side / 2.0, top + side / 2.0));
+    o.push(format!(r#"<text x="12" y="{:.1}" transform="rotate(-90 12 {:.1})" text-anchor="middle" fill="{SUB}" style="font-family:{FONT};font-size:10px;">KIV-2 copies, estimate from the reads</text>"#, top + side / 2.0, top + side / 2.0));
     svg(w, h, &o)
 }
 
@@ -201,7 +206,7 @@ fn fig_depth(rows: &[(String, [(f64, f64); 2])], title: &str) -> String {
             o.push(line(lo, yy + 5.0, hi, yy + 5.0, INK, 1.0));
             o.push(line(lo, yy + 2.0, lo, yy + 8.0, INK, 1.0));
             o.push(line(hi, yy + 2.0, hi, yy + 8.0, INK, 1.0));
-            o.push(text(hi + 5.0, yy + 9.0, &format!("{v:.2}"), 9.5, "start", SUB, 400));
+            o.push(text(hi + 5.0, yy + 9.0, &format!("{v:.2}"), 10.0, "start", SUB, 400));
         }
     }
     let yb = top + rh * rows.len() as f64;
@@ -211,7 +216,7 @@ fn fig_depth(rows: &[(String, [(f64, f64); 2])], title: &str) -> String {
     let mut t = 0.0;
     while t <= max + 1e-9 {
         o.push(line(x0 + pw * t / max, yb, x0 + pw * t / max, yb + 4.0, LINE, 1.0));
-        o.push(text(x0 + pw * t / max, yb + 15.0, &format!("{t:.0}"), 9.5, "middle", SUB, 400));
+        o.push(text(x0 + pw * t / max, yb + 15.0, &format!("{t:.0}"), 10.0, "middle", SUB, 400));
         t += 1.0;
     }
     o.push(text(x0 + pw / 2.0, yb + 31.0, "mean absolute error, KIV-2 copies", 10.0, "middle", SUB, 400));
@@ -256,13 +261,13 @@ fn fig_box(sets: &[(&str, &[(f64, f64, Option<f64>)])], title: &str) -> String {
     let mut v = (lo / step).ceil() * step;
     while v <= hi {
         o.push(line(x(v), top - 4.0, x(v), yb, LINE, if v == 0.0 { 1.4 } else { 0.6 }));
-        o.push(text(x(v), yb + 14.0, &format!("{v:.0}"), 9.5, "middle", SUB, 400));
+        o.push(text(x(v), yb + 14.0, &format!("{v:.0}"), 10.0, "middle", SUB, 400));
         v += step;
     }
     for (i, (lab, pts)) in sets.iter().enumerate() {
         let y = top + rh * i as f64;
         o.push(text(x0 - 12.0, y + 17.0, lab, 10.5, "end", INK, 400));
-        o.push(text(x0 - 12.0, y + 30.0, &format!("n = {}", pts.len()), 9.0, "end", SUB, 400));
+        o.push(text(x0 - 12.0, y + 30.0, &format!("n = {}", pts.len()), 10.0, "end", SUB, 400));
         for (k, c) in [GOLD, GREY].iter().enumerate() {
             let e = errs(pts, k == 1);
             if e.is_empty() {
@@ -507,7 +512,7 @@ pub fn main(a: &[&str]) {
     ];
     let (pdf, pages) = pdf_bytes(&src, &figs);
     if let Some(p) = html {
-        std::fs::write(&p, html_page(&d.v["title"], &version, &pages)).expect("write .html");
+        std::fs::write(&p, html_page(&d.v["title"], &version, &pages, &figs)).expect("write .html");
     }
     use std::io::Write;
     std::io::stdout().write_all(&pdf).unwrap();
@@ -518,16 +523,62 @@ fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> (Vec<u8>, Vec<String>) {
     crate::typ::pdf(src, figs, (2026, 12, 3))
 }
 
-/// the HTML version: the same pages as the PDF, one SVG per page, so that both show the same text
-fn html_page(title: &str, version: &str, pages: &[String]) -> String {
+/// IBM Plex Mono for the HTML version (Latin subset, the same files as the result page): Typst keeps
+/// every figure as an SVG image with live text, and an SVG image may use only fonts it carries itself
+const FONT400: &[u8] = include_bytes!("../../fonts/plex-mono-400.woff2");
+const FONT500: &[u8] = include_bytes!("../../fonts/plex-mono-500.woff2");
+
+fn b64(d: &[u8]) -> String {
+    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(d.len() / 3 * 4 + 4);
+    for c in d.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            o.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    o
+}
+
+fn font_face() -> String {
+    [(400, FONT400), (500, FONT500)]
+        .iter()
+        .map(|(w, f)| format!("@font-face{{font-family:'IBM Plex Mono';font-weight:{w};font-style:normal;src:url(data:font/woff2;base64,{}) format('woff2')}}", b64(f)))
+        .collect()
+}
+
+/// the HTML version: the same pages as the PDF, one SVG per page, so that both show the same text;
+/// every figure gets the fonts inside its own SVG, the page text is drawn as outlines by Typst
+fn html_page(title: &str, version: &str, pages: &[String], figs: &[(String, Vec<u8>)]) -> String {
+    let ff = font_face();
     let mut h = format!(
-        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>{title}</title>\n<meta name=\"description\" content=\"lpa-wgs software report, version {version}. Peter Jungwirth, PJ Labs.\">\n<style>body{{margin:0;background:#e8e6dc;font-family:'IBM Plex Mono',monospace}}header{{max-width:860px;margin:0 auto;padding:16px;font-size:13px;color:#141413}}header a{{color:#8a6d00}}.page{{max-width:860px;margin:0 auto 24px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}}.page svg{{display:block;width:100%;height:auto}}@media print{{header{{display:none}}.page{{box-shadow:none;margin:0;break-after:page}}}}</style>\n</head>\n<body>\n<header>{title} · version {version} · <a href=\"lpa-wgs-report.pdf\">PDF</a></header>\n"
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>{title}</title>\n<meta name=\"description\" content=\"lpa-wgs software report, version {version}. Peter Jungwirth, PJ Labs.\">\n<style>{ff}body{{margin:0;background:#e8e6dc;font-family:'IBM Plex Mono',monospace}}header{{max-width:860px;margin:0 auto;padding:16px;font-size:13px;color:#141413}}header a{{color:#8a6d00}}.page{{max-width:860px;margin:0 auto 24px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}}.page svg{{display:block;width:100%;height:auto}}@media print{{header{{display:none}}.page{{box-shadow:none;margin:0;break-after:page}}}}</style>\n</head>\n<body>\n<header>{title} · version {version} · <a href=\"lpa-wgs-report.pdf\">PDF</a></header>\n"
     );
+    // the figures as Typst embedded them, and the same figures with the fonts
+    let swap: Vec<(String, String)> = figs
+        .iter()
+        .map(|(n, f)| {
+            let s = String::from_utf8(f.clone()).expect("figure is UTF-8");
+            let i = s.find('>').unwrap_or_else(|| panic!("{n}: no <svg> tag")) + 1;
+            (b64(f), b64(format!("{}<style>{ff}</style>{}", &s[..i], &s[i..]).as_bytes()))
+        })
+        .collect();
+    let mut seen = vec![false; swap.len()];
     for p in pages {
-        let p = p.find("<svg").map_or(p.as_str(), |i| &p[i..]);
+        // drop the XML declaration of each page; the SVG goes inline
+        let mut p = p.find("<svg").map_or(p.as_str(), |i| &p[i..]).to_string();
+        for (k, (a, b)) in swap.iter().enumerate() {
+            if p.contains(a.as_str()) {
+                p = p.replace(a.as_str(), b);
+                seen[k] = true;
+            }
+        }
         h.push_str("<div class=\"page\">");
-        h.push_str(p);
+        h.push_str(&p);
         h.push_str("</div>\n");
+    }
+    for (k, s) in seen.iter().enumerate() {
+        assert!(*s, "{} not found in the pages of the HTML version", figs[k].0);
     }
     h.push_str("</body>\n</html>\n");
     h
