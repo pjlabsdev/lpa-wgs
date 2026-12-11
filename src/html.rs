@@ -51,7 +51,7 @@ nav.tabs{margin:28px 0 4px}
 .ruo{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-t);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;display:inline-block;padding:3px 12px;margin:0 0 22px}
 .head{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:22px;background:var(--hair);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .head div{padding:12px 16px;background:var(--surface);min-width:0}.head div.w2{grid-column:span 2}
-.head span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg)}.head b{display:block;font-weight:500;font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+.head span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg)}.head b{display:block;font-weight:500;font-size:13px;margin-top:3px;overflow-wrap:anywhere}.head b span.nw{display:inline-block;max-width:100%;box-sizing:border-box;padding-left:2ch;text-indent:-2ch;font-size:inherit;letter-spacing:normal;text-transform:none;color:inherit;margin:0}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}
 .card{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);padding:18px 18px 16px;box-shadow:var(--shadow)}
 .card b{display:block;font-size:26px;line-height:1.15;font-weight:500;letter-spacing:-.01em}
@@ -416,10 +416,10 @@ fn input_line(inputs: &[Value], log: &[Value], de: bool) -> String {
     }
     let reference = match inputs.get(1).filter(|_| aligned) {
         Some(fa) => name(fa),
-        None => t("eingebaut", "built in").into(),
+        None => t("eingebaut", "built&nbsp;in").into(),
     };
     parts.push(format!("{} {reference}", t("Referenz:", "reference:")));
-    parts.join(" · ")
+    nw_join(&parts)
 }
 
 fn one(rep: &Value, part: &Value, det: &Value, log: &[Value], de: bool) -> String {
@@ -828,14 +828,14 @@ mod tests {
         let head = |mode: &str| json!({"kind": "header", "mode": mode});
         let build = |b: &str| json!({"kind": "decision", "subject": "reference", "values": {"build": b}});
         let cram = [f("s.cram")];
-        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh38")], true), "s.cram · GRCh38 · Referenz: eingebaut");
-        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh38")], false), "s.cram · GRCh38 · reference: built in");
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh38")], true), "s.cram <span class=\"nw\">·&nbsp;GRCh38</span> <span class=\"nw\">·&nbsp;Referenz: eingebaut</span>");
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh38")], false), "s.cram <span class=\"nw\">·&nbsp;GRCh38</span> <span class=\"nw\">·&nbsp;reference: built&nbsp;in</span>");
         let fa = [f("s.cram"), f("hs38d1.fa")];
-        assert_eq!(super::input_line(&fa, &[head("bam/cram"), build("GRCh38")], true), "s.cram · GRCh38 · Referenz: hs38d1.fa");
-        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh37")], true), "s.cram · GRCh37, auf GRCh38 umgerechnet · Referenz: eingebaut");
-        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh37")], false), "s.cram · GRCh37, lifted to GRCh38 · reference: built in");
+        assert_eq!(super::input_line(&fa, &[head("bam/cram"), build("GRCh38")], true), "s.cram <span class=\"nw\">·&nbsp;GRCh38</span> <span class=\"nw\">·&nbsp;Referenz: hs38d1.fa</span>");
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh37")], true), "s.cram <span class=\"nw\">·&nbsp;GRCh37, auf GRCh38 umgerechnet</span> <span class=\"nw\">·&nbsp;Referenz: eingebaut</span>");
+        assert_eq!(super::input_line(&cram, &[head("bam/cram"), build("GRCh37")], false), "s.cram <span class=\"nw\">·&nbsp;GRCh37, lifted to GRCh38</span> <span class=\"nw\">·&nbsp;reference: built&nbsp;in</span>");
         let fq = [f("r1.fq.gz"), f("r2.fq.gz")];
-        assert_eq!(super::input_line(&fq, &[head("fastq pair")], true), "r1.fq.gz, r2.fq.gz · Referenz: eingebaut");
+        assert_eq!(super::input_line(&fq, &[head("fastq pair")], true), "r1.fq.gz, r2.fq.gz <span class=\"nw\">·&nbsp;Referenz: eingebaut</span>");
         assert_eq!(super::input_line(&[], &[], true), "-", "a result without run log");
     }
 
@@ -873,4 +873,11 @@ mod tests {
         assert_eq!(h.matches("<svg").count(), 2, "one figure per language");
         std::fs::remove_dir_all(&dir).ok();
     }
+}
+
+/// the parts of the head cell "Input" (file, assembly, reference): each part is an inline block, so
+/// a line breaks between parts first and a part breaks in itself only when it is wider than the cell;
+/// the separator goes with the following part (the same in all four tools)
+fn nw_join(parts: &[String]) -> String {
+    parts.iter().enumerate().map(|(i, p)| if i == 0 { p.clone() } else { format!(" <span class=\"nw\">·&nbsp;{p}</span>") }).collect()
 }
