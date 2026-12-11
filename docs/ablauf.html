@@ -1,17 +1,15 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lpa-wgs Ablauf</title>
+<title>lpa-wgs workflow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* PJ Labs: IBM Plex Mono 400/500, Gold als einziger Akzent, hell und dunkel.
-   Das Schema steht als Daten (Boxen, Pfeile von Box zu Box) im Element #schema-data; das Skript
-   zeichnet es, und tests/ablauf.rs prüft dieselben Daten: jeder Pfeil beginnt und endet an einer
-   Boxkante, kein Pfeil schneidet eine andere Box, jede Box außer den Eingängen hat einen Pfeil
-   hinein, jeder Text passt in seine Box, jede Zahl stimmt mit validation/results überein. */
+/* PJ Labs: IBM Plex Mono 400/500, gold as the only accent, light and dark. The schema is data
+   (boxes, arrows from box to box) in #schema-data, the same as in ablauf.de.html; the script draws
+   it with the English labels, and tests/ablauf.rs and tests/ablauf_de.rs check it. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#141414,#ececec);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#d6d6d6,#333);--box:light-dark(#f6f6f4,#171717);--acc:light-dark(#a88600,#d7af00);--acc-t:light-dark(#7A5A16,#D4AE5C);--accbg:light-dark(#fbf4d9,#2a2408)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -36,13 +34,13 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
 </head>
 <body>
 <div class="band">
-<h1>lpa-wgs: von den Reads zur KIV-2-Kopienzahl, den KIV-2-Allelen und den Lp(a)-Varianten</h1>
-<p class="lead">Was das Programm im Einzelnen tut. Es braucht keine Einrichtung: das Panel entsteht bei jedem Start aus dem eingebauten GRCh38-Fenster um LPA. Danach geht jede Probe denselben Weg: Lesen, Zählen, KIV-2-Kopien, Allele, Genotypen, Schreiben. Alles läuft in einem einzigen Rust-Programm, ohne weitere Werkzeuge.</p>
-<nav><a href="#schema">Gesamtschema</a><a href="#panel">Panel</a><a href="#lauf">Lauf je Probe</a><a href="#kopien">KIV-2-Kopien</a><a href="#allele">Allele</a><a href="#genotypen">Genotypen</a><a href="#ausgabe">Ausgabe</a><a href="#stand">Stand</a></nav>
+<h1>lpa-wgs: from the reads to the KIV-2 copy number, the KIV-2 alleles and the Lp(a) variants</h1>
+<p class="lead">What the program does, step by step. It needs no set-up: the panel is built at every start from the built-in GRCh38 window around LPA. After that every sample takes the same path: read, count, KIV-2 copies, alleles, genotypes, write. Everything runs in a single Rust program, without further tools.</p>
+<nav><a href="#schema">Overall schema</a><a href="#panel">Panel</a><a href="#lauf">Run per sample</a><a href="#kopien">KIV-2 copies</a><a href="#allele">Alleles</a><a href="#genotypen">Genotypes</a><a href="#ausgabe">Output</a><a href="#stand">Status</a><a href="ablauf.de.html" hreflang="de" lang="de">Deutsch</a></nav>
 
 <figure id="schema">
-<div class="wide"><svg id="svg" viewBox="0 0 1260 680" role="img" aria-label="Ablaufschema von lpa-wgs: Panel aus dem eingebauten GRCh38-Fenster, danach je Probe Lesen, Zählen, KIV-2-Kopien, Allele, Genotypen und Schreiben der Ergebnisdateien"></svg></div>
-<figcaption>Abbildung 1. Oben das Panel, das bei jedem Start in Bruchteilen einer Sekunde entsteht, in der Mitte der Weg jeder Probe, unten das Laufprotokoll, in das jeder Schritt schreibt. Gold: das Panel und die drei Rechenkerne. Die Allel-Aufteilung braucht die KIV-2-Tiefe aus dem Schritt davor. Vor dem Lesen prüft das Programm alle Pfade, den Index und den Ausgabeordner; ein Fehler endet sofort mit seinem Fehlercode (LW-E…).</figcaption>
+<div class="wide"><svg id="svg" viewBox="0 0 1260 680" role="img" aria-label="Workflow of lpa-wgs: panel from the built-in GRCh38 window, then per sample read, count, KIV-2 copies, alleles, genotypes and writing of the result files"></svg></div>
+<figcaption>Figure 1. At the top the panel, built at every start in a fraction of a second, in the middle the path of every sample, at the bottom the run log that every step writes to. Gold: the panel and the three computing cores. The allele split needs the KIV-2 depth from the step before. Before reading, the program checks all paths, the index and the output folder; an error ends the run at once with its error code (LW-E…).</figcaption>
 </figure>
 
 <script type="application/json" id="schema-data">
@@ -99,17 +97,16 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;fill:currentColor}
 }
 </script>
 <script>
-// zeichnet #schema-data; dieselben Regeln wie tests/ablauf.rs (route h: waagrecht in der Mitte der
-// gemeinsamen Höhe, route v: senkrecht in der Mitte der gemeinsamen Breite)
+// draws #schema-data with the English labels; the same routing rules as tests/ablauf.rs
 (function(){
-const d=JSON.parse(document.getElementById('schema-data').textContent),s=document.getElementById('svg'),N='http://www.w3.org/2000/svg';
+const en=document.documentElement.lang==='en',d=JSON.parse(document.getElementById('schema-data').textContent),s=document.getElementById('svg'),N='http://www.w3.org/2000/svg';
 const el=(t,a,p)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);(p||s).appendChild(e);return e};
 const defs=el('defs',{});const m=el('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto'},defs);el('path',{d:'M0 0L10 5L0 10z',fill:'currentColor'},m);
-for(const l of d.lanes){const t=el('text',{x:20,y:l.y,'font-size':15,'font-weight':500,style:'fill:var(--acc-t)'});t.textContent=l.label;el('line',{x1:20,y1:l.y+8,x2:1250,y2:l.y+8,stroke:'currentColor','stroke-opacity':.25})}
+for(const l of d.lanes){const t=el('text',{x:20,y:l.y,'font-size':15,'font-weight':500,style:'fill:var(--acc-t)'});t.textContent=en?l.label_en:l.label;el('line',{x1:20,y1:l.y+8,x2:1250,y2:l.y+8,stroke:'currentColor','stroke-opacity':.25})}
 const B={};for(const b of d.boxes){B[b.id]=b;const gold=b.kind==='data'||b.kind==='core';
 el('rect',{x:b.x,y:b.y,width:b.w,height:b.h,rx:5,fill:'none',stroke:gold?'var(--acc)':'currentColor','stroke-width':gold?2:1.2,'stroke-dasharray':b.kind==='out'?'4 3':''}).style.stroke=gold?'var(--acc)':'';
-const t=el('text',{x:b.x+8,y:b.y+22,'font-size':15,'font-weight':500});t.textContent=b.title;
-b.lines.forEach((ln,i)=>{const u=el('text',{x:b.x+8,y:b.y+40+i*19,'font-size':15,opacity:.75});u.textContent=ln})}
+const t=el('text',{x:b.x+8,y:b.y+22,'font-size':15,'font-weight':500});t.textContent=en?b.title_en:b.title;
+(en?b.lines_en:b.lines).forEach((ln,i)=>{const u=el('text',{x:b.x+8,y:b.y+40+i*19,'font-size':15,opacity:.75});u.textContent=ln})}
 for(const a of d.arrows){const A=B[a.from],C=B[a.to];let x1,y1,x2,y2;
 if(a.route==='h'){const y=(Math.max(A.y,C.y)+Math.min(A.y+A.h,C.y+C.h))/2;y1=y2=y;if(C.x>=A.x+A.w){x1=A.x+A.w;x2=C.x}else{x1=A.x;x2=C.x+C.w}}
 else{const x=(Math.max(A.x,C.x)+Math.min(A.x+A.w,C.x+C.w))/2;x1=x2=x;if(C.y>=A.y+A.h){y1=A.y+A.h;y2=C.y}else{y1=A.y;y2=C.y+C.h}}
@@ -117,51 +114,51 @@ el('line',{x1,y1,x2,y2,stroke:'currentColor','stroke-width':1.2,'marker-end':'ur
 })();
 </script>
 
-<h2 id="panel">Panel, bei jedem Start</h2>
+<h2 id="panel">Panel, at every start</h2>
 <table>
-<tr><th>Teil</th><th>Was es ist</th></tr>
-<tr><td>GRCh38-Fenster</td><td>chr6:160.450.000-160.700.000 aus GRCh38, im Programm enthalten. Darin liegt der KIV-2-Block mit 6 Kopien (Periode etwa 5,5 kb).</td></tr>
-<tr><td>KIV-2-31-mere</td><td>Die 31-mere, die im Fenster genau sechsmal mit KIV-2-Abstand vorkommen, ohne die, die der Genomfilter verwirft: 2737 (ohne Filter 2741).</td></tr>
-<tr><td>Einzelkopie-31-mere</td><td>31-mere des LPA-Gens außerhalb des KIV-2-Blocks, die im ganzen GRCh38 nur einmal vorkommen; ihre Tiefe gilt als zwei Kopien.</td></tr>
-<tr><td>SNP-31-mere</td><td>Alle 31-mere über rs10455872, rs3798220 und rs41272114, je mit Referenz- und Variantenbase.</td></tr>
-<tr><td>Genomfilter</td><td>31-mere, die auch anderswo in GRCh38 vorkommen, fallen weg (<code>LPA_GENOME_FILTER</code>).</td></tr>
-<tr><td>Allel-Marker</td><td>580 31-mere (data/kiv2_allele_markers.txt), die in mindestens 90 % der KIV-2-Kopien eines Entwicklungs-Haplotyps und in höchstens 80 % der Entwicklungs-Haplotypen vorkommen.</td></tr>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td>GRCh38 window</td><td>chr6:160,450,000-160,700,000 of GRCh38, contained in the program. It holds the KIV-2 block with 6 copies (period about 5.5 kb).</td></tr>
+<tr><td>KIV-2 31-mers</td><td>The 31-mers that occur in the window exactly six times at KIV-2 spacing, without those that the genome filter discards: 2737 (2741 without the filter).</td></tr>
+<tr><td>Single-copy 31-mers</td><td>31-mers of the LPA gene outside the KIV-2 block that occur only once in the whole of GRCh38; their depth counts as two copies.</td></tr>
+<tr><td>SNP 31-mers</td><td>All 31-mers over rs10455872, rs3798220 and rs41272114, each with the reference and the variant base.</td></tr>
+<tr><td>Genome filter</td><td>31-mers that also occur elsewhere in GRCh38 are dropped (<code>LPA_GENOME_FILTER</code>).</td></tr>
+<tr><td>Allele markers</td><td>580 31-mers (data/kiv2_allele_markers.txt) that occur in at least 90 % of the KIV-2 copies of a development haplotype and in at most 80 % of the development haplotypes.</td></tr>
 </table>
 
-<h2 id="lauf">Lauf je Probe</h2>
+<h2 id="lauf">Run per sample</h2>
 <table>
-<tr><th>Schritt im Protokoll</th><th>Was geschieht</th></tr>
-<tr><td><code>panel</code></td><td>Panel bauen, Zahl der 31-mere je Art ins Protokoll.</td></tr>
-<tr><td><code>reads</code></td><td>FASTQ: jedes Read, als Paar, einzeln, verschränkt oder über die Standardeingabe. BAM/CRAM: über den Index nur das LPA-Fenster von chr6 (GRCh38 160.450.000-160.700.000, GRCh37 160.871.032-161.121.032) und alle unplatzierten Reads; Sekundär- und Supplementär-Einträge fallen weg, Mates werden über den Namen gepaart, Mates ohne Partner zählen nicht. Jedes Read wird in kanonische 31-mere zerlegt und gegen das Panel gezählt. Alle Wege geben dasselbe Ergebnis (byte-gleich geprüft). CRAM wird mit dem eingebauten Stück von GRCh38 bzw. GRCh37 (LPA-Fenster mit 100 kb Rand) ohne Referenz-FASTA gelesen.</td></tr>
-<tr><td><code>copy_number</code></td><td>Siehe unten.</td></tr>
-<tr><td><code>genotypes</code></td><td>Siehe unten.</td></tr>
-<tr><td><code>alleles</code></td><td>Siehe unten.</td></tr>
+<tr><th>Step in the run log</th><th>What happens</th></tr>
+<tr><td><code>panel</code></td><td>Build the panel; the number of 31-mers per kind goes to the run log.</td></tr>
+<tr><td><code>reads</code></td><td>FASTQ: every read, as a pair, single, interleaved or from standard input. BAM/CRAM: through the index only the LPA window of chr6 (GRCh38 160,450,000-160,700,000, GRCh37 160,871,032-161,121,032) and all unplaced reads; secondary and supplementary records are dropped, mates are paired by name, mates without a partner do not count. Every read is split into canonical 31-mers and counted against the panel. All paths give the same result (checked byte for byte). CRAM is read with the built-in piece of GRCh38 or GRCh37 (LPA window with 100 kb margin), without a reference FASTA.</td></tr>
+<tr><td><code>copy_number</code></td><td>See below.</td></tr>
+<tr><td><code>genotypes</code></td><td>See below.</td></tr>
+<tr><td><code>alleles</code></td><td>See below.</td></tr>
 <tr><td><code>write</code></td><td>PREFIX.tsv, PREFIX.json, PREFIX.details.json, PREFIX.report.json, PREFIX.html.</td></tr>
 </table>
 
-<h2 id="kopien">KIV-2-Kopien</h2>
-<p>KIV-2-Kopien beider Chromosomen = 2 × mittlere Zählung der KIV-2-31-mere (Nullen eingeschlossen) / mittlere Zählung der Einzelkopie-31-mere. Das 95-%-Intervall ist ± 1,96 × Kopien × Streuung der Tiefe zwischen den 10-kb-Blöcken des Einzelkopie-Teils (Blöcke mit mindestens 2000 31-meren). Unter einer Einzelkopie-Tiefe von 2 endet der Lauf mit LW-E018.</p>
+<h2 id="kopien">KIV-2 copies</h2>
+<p>KIV-2 copies of both chromosomes = 2 × mean count of the KIV-2 31-mers (zeros included) / mean count of the single-copy 31-mers. The 95 % interval is ± 1.96 × copies × spread of the depth between the 10 kb blocks of the single-copy part (blocks with at least 2000 31-mers). Below a single-copy depth of 2 the run ends with LW-E018.</p>
 
-<h2 id="allele">Allele</h2>
-<p>Für jeden der 580 Marker der Anteil an der KIV-2-Tiefe; berücksichtigt werden Anteile zwischen 0,08 und 0,92. Für p von 0,08 bis 0,50 zählt das Programm die Marker in einem Fenster von ± 0,03 um p und um 1−p; das kleinere der beiden ist die Stütze. Ist die beste Stütze mindestens 40, wird p aus den Markern beider Gipfel verfeinert, und die Kopien teilen sich in p × Kopien und (1−p) × Kopien. Sonst bleibt die Aufteilung offen (NA). Abschalten: <code>LPA_ALLELES=0</code>.</p>
+<h2 id="allele">Alleles</h2>
+<p>For each of the 580 markers its share of the KIV-2 depth; shares between 0.08 and 0.92 are used. For p from 0.08 to 0.50 the program counts the markers in a window of ± 0.03 around p and around 1−p; the smaller of the two is the support. If the best support is at least 40, p is refined from the markers of both peaks, and the copies split into p × copies and (1−p) × copies. Otherwise the split stays open (NA). Switch off: <code>LPA_ALLELES=0</code>.</p>
 
-<h2 id="genotypen">Genotypen</h2>
-<p>Je Variante zählt jedes Read eine Stimme: für die Referenz, wenn mehr seiner 31-mere über der Stelle die Referenzbase tragen, sonst für die Variante (<code>LPA_GT_READS</code>); Binomialmodell mit Fehlerrate 0,01 für 0/0, 0/1 und 1/1. Die Qualität ist 10 × der Abstand der besten zur zweitbesten log10-Likelihood; unter 20 heißt der Genotyp „uncertain“ (<code>LPA_MIN_GQ</code>).</p>
+<h2 id="genotypen">Genotypes</h2>
+<p>Per variant every read gives one vote: for the reference if more of its 31-mers over the site carry the reference base, otherwise for the variant (<code>LPA_GT_READS</code>); binomial model with error rate 0.01 for 0/0, 0/1 and 1/1. The quality is 10 × the distance of the best to the second-best log10 likelihood; below 20 the genotype is called “uncertain” (<code>LPA_MIN_GQ</code>).</p>
 
-<h2 id="ausgabe">Ausgabe</h2>
+<h2 id="ausgabe">Output</h2>
 <table>
-<tr><th>Datei</th><th>Inhalt</th></tr>
-<tr><td><code>PREFIX.tsv</code></td><td>eine Zeile: KIV-2-Kopien mit 95-%-Intervall, Einzelkopie-Tiefe, kleineres und größeres Allel, je Variante Genotyp, Tiefen und Qualität</td></tr>
-<tr><td><code>PREFIX.json</code></td><td>dasselbe als JSON (Schema genome.lpa.v1), dazu Stütze der Aufteilung und Wirkung der Varianten</td></tr>
-<tr><td><code>PREFIX.details.json</code></td><td>Messwerte hinter dem Ergebnis (Schema genome.lpa.details.v1): Tiefe je 10-kb-Block, KIV-2 entlang der Wiederholung, Allel-Marker, Reads und 31-mere je Variante</td></tr>
-<tr><td><code>PREFIX.report.json</code></td><td>Berichtsteil für Genome (genome.report.v1), Deutsch und Englisch</td></tr>
-<tr><td><code>PREFIX.html</code></td><td>Ergebnisseite mit den Reitern Ergebnis und Details und Grafiken zu jedem Kernergebnis; Deutsch/Englisch und Reiter umschaltbar auch ohne JavaScript; druckbar mit Seitenzahlen</td></tr>
-<tr><td><code>PREFIX.log.jsonl</code>, <code>.log.txt</code></td><td>Laufprotokoll genome.log.v1</td></tr>
+<tr><th>File</th><th>Content</th></tr>
+<tr><td><code>PREFIX.tsv</code></td><td>one line: KIV-2 copies with 95 % interval, single-copy depth, smaller and larger allele, per variant genotype, depths and quality</td></tr>
+<tr><td><code>PREFIX.json</code></td><td>the same as JSON (schema genome.lpa.v1), plus the support of the split and the effect of the variants</td></tr>
+<tr><td><code>PREFIX.details.json</code></td><td>measurements behind the result (schema genome.lpa.details.v1): depth per 10 kb block, KIV-2 along the repeat, allele markers, reads and 31-mers per variant</td></tr>
+<tr><td><code>PREFIX.report.json</code></td><td>report section for Genome (genome.report.v1), German and English</td></tr>
+<tr><td><code>PREFIX.html</code></td><td>result page with the tabs Result and Details and figures for every core result; German/English and tabs switchable also without JavaScript; printable with page numbers</td></tr>
+<tr><td><code>PREFIX.log.jsonl</code>, <code>.log.txt</code></td><td>run log genome.log.v1</td></tr>
 </table>
 
-<h2 id="stand">Stand der Validierung</h2>
-<p>Auf <span data-v="check.txt:lpa-wgs KIV-2:n">145</span> Prüfproben mit assemblierten Haplotypen (HPRC) liegt die KIV-2-Kopienzahl im Mittel <span data-v="check.txt:lpa-wgs KIV-2:MAE">0.75</span> Kopien neben der Wahrheit, bei KILDA <span data-v="check.txt:KILDA KIV-2:MAE">3.44</span>. Auf eine Kopie genau: lpa-wgs <span data-v="check.txt:lpa-wgs KIV-2:within 1">104</span>, KILDA <span data-v="check.txt:KILDA KIV-2:within 1">5</span>. Auf <span data-v="dev.txt:lpa-wgs KIV-2:n">78</span> Entwicklungsproben: lpa-wgs <span data-v="dev.txt:lpa-wgs KIV-2:MAE">0.76</span>, KILDA <span data-v="dev.txt:KILDA KIV-2:MAE">3.59</span>. Auf <span data-v="unseen.txt:lpa-wgs KIV-2:n">57</span> ungesehenen Proben (HGSVC3), einmal mit dem eingefrorenen Stand gemessen: lpa-wgs <span data-v="unseen.txt:lpa-wgs KIV-2:MAE">0.75</span>, KILDA <span data-v="unseen.txt:KILDA KIV-2:MAE">3.75</span>. Laufzeit am MacBook Air M5 mit HG002 30x: BAM 0,43 s, FASTQ-Paar 263 s mit 4 Threads; KILDA 5683 s und 2873 s.</p>
-<div class="note">Alle Zahlen dieser Seite stammen aus <code>validation/results</code>, geschrieben von <code>lpa-wgs-validate</code>; ein Test vergleicht sie.</div>
+<h2 id="stand">Validation status</h2>
+<p>On <span data-v="check.txt:lpa-wgs KIV-2:n">145</span> check samples with assembled haplotypes (HPRC) the KIV-2 copy number lies on average <span data-v="check.txt:lpa-wgs KIV-2:MAE">0.75</span> copies from the truth, with KILDA <span data-v="check.txt:KILDA KIV-2:MAE">3.44</span>. Exact to one copy: lpa-wgs <span data-v="check.txt:lpa-wgs KIV-2:within 1">104</span>, KILDA <span data-v="check.txt:KILDA KIV-2:within 1">5</span>. On <span data-v="dev.txt:lpa-wgs KIV-2:n">78</span> development samples: lpa-wgs <span data-v="dev.txt:lpa-wgs KIV-2:MAE">0.76</span>, KILDA <span data-v="dev.txt:KILDA KIV-2:MAE">3.59</span>. On <span data-v="unseen.txt:lpa-wgs KIV-2:n">57</span> unseen samples (HGSVC3), measured once with the frozen version: lpa-wgs <span data-v="unseen.txt:lpa-wgs KIV-2:MAE">0.75</span>, KILDA <span data-v="unseen.txt:KILDA KIV-2:MAE">3.75</span>. Run time on a MacBook Air M5 with HG002 30x: BAM 0.43 s, FASTQ pair 263 s with 4 threads; KILDA 5683 s and 2873 s.</p>
+<div class="note">All numbers on this page come from <code>validation/results</code>, written by <code>lpa-wgs-validate</code>; a test compares them.</div>
 </div>
 </body>
 </html>
