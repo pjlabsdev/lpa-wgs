@@ -7,13 +7,13 @@ use crate::reads::Collector;
 use ahash::AHashMap;
 use noodles::sam::alignment::record::Flags;
 
-const GRCH38_CHR6: usize = 170_805_979;
-const GRCH37_CHR6: usize = 171_115_067;
+pub const GRCH38_CHR6: usize = 170_805_979;
+pub const GRCH37_CHR6: usize = 171_115_067;
 /// GRCh38 window (1-based, inclusive): LPA (160.53-160.66 Mb) with flanks
 pub const GRCH38_WINDOW: (usize, usize) = (160_450_000, 160_700_000);
 /// GRCh37 = GRCh38 + 421 032 bp in this stretch (rs10455872: 160 589 086 / 161 010 118;
 /// rs3798220 and the LPA gene ends shift by the same amount)
-const GRCH37_SHIFT: usize = 421_032;
+pub const GRCH37_SHIFT: usize = 421_032;
 
 /// regions to query, as "name:start-end" strings (1-based, inclusive)
 pub fn regions(refs: &[(String, usize)]) -> Vec<String> {
@@ -193,11 +193,21 @@ fn pass(path: &str, reference: Option<&str>, threads: usize, skip: u64, p: &mut 
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".cram") {
         use noodles::{cram, fasta};
-        let repo = reference
-            .map(|src| fasta::io::indexed_reader::Builder::default().build_from_path(src).unwrap_or_else(|e| crate::errors::fail("LW-E017", &format!("{src}: reference FASTA with .fai index needed ({e})"))))
-            .map(fasta::repository::adapters::IndexedReader::new)
-            .map(fasta::Repository::new)
-            .unwrap_or_default();
+        // without a reference FASTA the reference windows built into the program decode the
+        // CRAM (refpack.rs); LPA_BUILTIN_REF=0 restores the old behaviour (FASTA required)
+        let builtin = reference.is_none() && std::env::var("LPA_BUILTIN_REF").map_or(true, |v| v != "0");
+        let repo = match reference {
+            Some(src) => fasta::Repository::new(fasta::repository::adapters::IndexedReader::new(
+                fasta::io::indexed_reader::Builder::default().build_from_path(src).unwrap_or_else(|e| crate::errors::fail("LW-E017", &format!("{src}: reference FASTA with .fai index needed ({e})"))),
+            )),
+            None if builtin => {
+                let h = cram::io::reader::Builder::default().build_from_path(path)?.read_header()?;
+                crate::refpack::repository(&h).unwrap_or_else(|m| {
+                    crate::errors::fail("LW-E017", &format!("{path}: {m}; give the reference FASTA the CRAM was made with"))
+                })
+            }
+            None => Default::default(),
+        };
         let mut rd = cram::io::reader::Builder::default().set_reference_sequence_repository(repo).build_from_path(path)?;
         let header = rd.read_header()?;
         let index = cram::fs::read_associated_index(path).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("index .cram.crai needed: {e}")))?;
@@ -205,12 +215,19 @@ fn pass(path: &str, reference: Option<&str>, threads: usize, skip: u64, p: &mut 
         for reg in regions(&refs) {
             let region = reg.parse().unwrap();
             for r in rd.query(&header, &index, &region)?.records() {
-                let r = r?;
+                let r = r.map_err(|e| std::io::Error::new(e.kind(), format!("{reg}: {e}")))?;
                 seen += 1;
                 if seen <= skip {
                     continue;
                 }
                 let nm = r.name().map(|n| n.to_vec()).unwrap_or_default();
+                if builtin && r.sequence().as_ref().contains(&0) {
+                    // the record copies reference bases from outside the built-in windows
+                    crate::errors::fail("LW-E017", &format!(
+                        "{path}: read {} at {reg} needs reference bases that are not built into lpa-wgs; give the reference FASTA the CRAM was made with",
+                        String::from_utf8_lossy(&nm)
+                    ));
+                }
                 p.add(&nm, r.flags(), r.sequence().as_ref().to_vec(), r.quality_scores().as_ref());
             }
         }

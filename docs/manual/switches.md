@@ -9,6 +9,7 @@
 | `LPA_WGS_LANG` | from `LANG` | first language of the page PREFIX.html (`de` or `en`) |
 | `LPA_WGS_NO_UPDATE` | off | `1`: neither the start file nor the program (`lpa-wgs update`, check at the start of a run in a terminal) looks for a new release |
 | `LPA_TRACE` | none | subjects followed in the run log, as `--trace` |
+| `LPA_BUILTIN_REF` | on | `0`: a CRAM needs its reference FASTA again, as before; by default GRCh38 and GRCh37 decode with the [built-in reference](build-refpack.md), with the same reads or an error |
 | `LPA_IO_RETRIES` | 6 | retries of a failed read of a BAM/CRAM (waits 5, 10, 20 ... s) |
 | `LPA_TEST_IO_FAULT` | none | testing only: one I/O fault after N records |
 

@@ -86,9 +86,16 @@ pub struct Collector {
     /// collectors of the worker threads
     at: std::sync::Arc<AHashMap<u64, (Slot, u32)>>,
     c: Counts,
+    /// `lpa-wgs extract`: every pair goes here as interleaved FASTQ instead of being counted
+    dump: Option<Box<dyn std::io::Write + Send>>,
 }
 
 impl Collector {
+    /// a collector that writes every pair as interleaved FASTQ (Phred+33) and counts nothing
+    pub fn dump(w: Box<dyn std::io::Write + Send>) -> Collector {
+        Collector { at: Default::default(), c: Counts { pairs: 0, kiv2: vec![], norm: vec![], snp: vec![], snp_reads: vec![], markers: vec![], reads: 0, kmers: 0, hits: Hits::default() }, dump: Some(w) }
+    }
+
     pub fn new(db: &Db) -> Collector {
         let mut at = AHashMap::new();
         for (i, &k) in db.kiv2.iter().enumerate() {
@@ -110,7 +117,7 @@ impl Collector {
         }
         assert!(db.snp_kmers.len() <= 8, "at most 8 SNPs (per-read evidence array)");
         let snp = db.snp_kmers.iter().map(|(r, a)| (vec![0; r.len()], vec![0; a.len()])).collect();
-        Collector { at: std::sync::Arc::new(at), c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, snp_reads: vec![(0, 0); db.snp_kmers.len()], markers: vec![0; db.markers.len()], reads: 0, kmers: 0, hits: Hits::default() } }
+        Collector { at: std::sync::Arc::new(at), c: Counts { pairs: 0, kiv2: vec![0; db.kiv2.len()], norm: vec![0; db.norm.len()], snp, snp_reads: vec![(0, 0); db.snp_kmers.len()], markers: vec![0; db.markers.len()], reads: 0, kmers: 0, hits: Hits::default() }, dump: None }
     }
 
     fn read(&mut self, s: &[u8]) {
@@ -161,6 +168,13 @@ impl Collector {
 
     /// one read pair (qualities are not used)
     pub fn add(&mut self, _name: &str, s1: &[u8], _q1: &[u8], s2: &[u8], _q2: &[u8]) {
+        if let Some(w) = self.dump.as_mut() {
+            for (s, q) in [(s1, _q1), (s2, _q2)] {
+                let q: Vec<u8> = q.iter().map(|q| q + 33).collect();
+                writeln!(w, "@{_name}\n{}\n+\n{}", String::from_utf8_lossy(s), String::from_utf8_lossy(&q)).expect("write FASTQ");
+            }
+            return;
+        }
         self.c.pairs += 1;
         self.read(s1);
         self.read(s2);
@@ -177,6 +191,7 @@ impl Collector {
         Collector {
             at: self.at.clone(),
             c: Counts { pairs: 0, kiv2: z(&c.kiv2), norm: z(&c.norm), snp: c.snp.iter().map(|(r, a)| (z(r), z(a))).collect(), snp_reads: vec![(0, 0); c.snp_reads.len()], markers: z(&c.markers), reads: 0, kmers: 0, hits: Hits::default() },
+            dump: None,
         }
     }
 

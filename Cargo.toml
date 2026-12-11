@@ -13,6 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 ahash = "0.8.12"
 flate2 = "1.1.11"
+md-5 = "0.11.0"
 noodles = { version = "0.119", features = ["bam", "cram", "sam", "bgzf", "core", "fasta", "csi"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
@@ -27,3 +28,8 @@ paper = ["dep:typst", "dep:typst-layout", "dep:typst-pdf", "dep:typst-svg"]
 
 [profile.release]
 opt-level = 3
+
+# noodles-cram 0.102.0 with one change (vendor/noodles-cram/PATCH.md): CRAM slices whose reference
+# part is not built into the program are decoded without the MD5 check; their bases come out as 0
+[patch.crates-io]
+noodles-cram = { path = "vendor/noodles-cram" }

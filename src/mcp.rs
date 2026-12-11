@@ -16,6 +16,8 @@ const PROTOCOL: &str = "2025-06-18";
 pub const PAGES: &[(&str, &str)] = &[
     ("index", include_str!("../docs/manual/README.md")),
     ("run", include_str!("../docs/manual/run.md")),
+    ("build-refpack", include_str!("../docs/manual/build-refpack.md")),
+    ("extract", include_str!("../docs/manual/extract.md")),
     ("method", include_str!("../docs/manual/method.md")),
     ("output", include_str!("../docs/manual/output.md")),
     ("report", include_str!("../docs/manual/report.md")),
@@ -43,7 +45,7 @@ fn tools() -> Value {
     let s = |props: Value, req: &[&str]| json!({"type": "object", "properties": props, "required": req});
     json!([
         {"name": "run_start", "title": "Start an LPA run",
-         "description": "Start lpa-wgs on this computer. inputs = [R1.fq.gz, R2.fq.gz], [reads.fq.gz] or [file.bam|file.cram] (CRAM: add the reference FASTA as reference). Results and the run log are written to PREFIX.*. Returns a run_id.",
+         "description": "Start lpa-wgs on this computer. inputs = [R1.fq.gz, R2.fq.gz], [reads.fq.gz] or [file.bam|file.cram] (CRAM: GRCh38 and GRCh37 decode with the reference built into the program; give reference only for a CRAM made against another reference). Results and the run log are written to PREFIX.*. Returns a run_id.",
          "inputSchema": s(json!({"inputs": {"type": "array", "items": {"type": "string"}}, "prefix": {"type": "string", "description": "output prefix, e.g. /data/out/SAMPLE"}, "threads": {"type": "integer", "description": "BAM/CRAM decompression threads, or counting threads for two FASTQ files"}, "reference": {"type": "string"}, "trace": {"type": "string", "description": "subjects to follow in detail: rs10455872, rs3798220, rs41272114, kiv2, alleles"}}), &["inputs", "prefix"]),
          "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": false}},
         {"name": "run_status", "title": "Status and progress of a run",

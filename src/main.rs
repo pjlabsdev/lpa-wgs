@@ -10,7 +10,7 @@ fn usage() -> ! {
         "lpa-wgs {}
   lpa-wgs R1.fq.gz R2.fq.gz OUTPREFIX [threads]
   lpa-wgs READS.fq.gz|- OUTPREFIX   (one FASTQ: single-end, interleaved or standard input; 4 threads)
-  lpa-wgs INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM)]
+  lpa-wgs INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM, optional)]
 options: --trace rs10455872,kiv2,alleles   (details of these subjects in the run log)
   lpa-wgs html PREFIX.json     (result page PREFIX.html again)
   lpa-wgs report PREFIX.json [--text de|en]   (report part genome.report.v1)
@@ -51,6 +51,25 @@ fn main() {
         Some("update") => return update::run(&TOOL, &args[1..]),
         Some("report") => return report::run(&args[1..]),
         Some("html") => return html::run(&args[1..]),
+        // the read pairs lpa-wgs takes from a BAM/CRAM, as interleaved FASTQ on stdout; used to
+        // check that a CRAM decodes to the same reads with and without reference FASTA
+        Some("extract") if args.len() >= 2 => {
+            let mut col = lpawgs::reads::Collector::dump(Box::new(std::io::BufWriter::new(std::io::stdout())));
+            let (n, pairs, single) = lpawgs::bamin::stream(&args[1], args.get(2).map(|s| s.as_str()), 4, &mut col);
+            drop(col);
+            eprintln!("{n} records, {pairs} pairs, {single} unpaired");
+            return;
+        }
+        Some("build-refpack") => {
+            if args.len() < 3 {
+                errors::fail("LW-E001", "usage: lpa-wgs build-refpack OUT.bin.gz GENOME.fa... (GRCh38 and GRCh37 FASTA files with .fai)");
+            }
+            if let Err(e) = lpawgs::refpack::build(&args[1], &args[2..]) {
+                eprintln!("build-refpack: {e}");
+                std::process::exit(1);
+            }
+            return;
+        }
         _ => {}
     }
     let mut trace: Vec<String> = std::env::var("LPA_TRACE").map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()).unwrap_or_default();
