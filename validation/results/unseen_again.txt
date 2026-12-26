@@ -1,0 +1,11 @@
+# unseen again: 57 samples listed, 57 with both haplotypes in the truth
+lpa-wgs KIV-2	n 57	MAE 0.67	median error -0.12	within 1 48	within 2 55	max 2.4	CI95 covers 56/57
+KILDA KIV-2	n 57	MAE 3.75	median error -3.83	within 1 0	within 2 6	max 6.3
+lpa-wgs allele split	32 of 57 split	smaller allele MAE 0.75	within 1 23	within 2 31	over 3 0
+genotype	rs10455872	KILDA	right (carrier)	56
+genotype	rs10455872	lpa-wgs	right	56
+genotype	rs10455872	lpa-wgs	truth unknown	1
+genotype	rs3798220	KILDA	right (carrier)	57
+genotype	rs3798220	lpa-wgs	right	57
+genotype	rs41272114	KILDA	right (carrier)	57
+genotype	rs41272114	lpa-wgs	right	57

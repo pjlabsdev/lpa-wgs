@@ -19,9 +19,9 @@ the section "Unreleased" of [CHANGELOG.md](CHANGELOG.md); the numbers below are 
 - **Input:** paired FASTQ, one FASTQ (single-end, interleaved or standard input), or an indexed
   BAM/CRAM on GRCh38 or GRCh37 (only the LPA window of chromosome 6 and the unmapped reads are
   read). All give the same result.
-- **KIV-2 copies:** mean depth of the 2737 31-mers that occur exactly six times in the KIV-2 block of
-  GRCh38 and nowhere else, relative to the single-copy part of LPA, with an interval from the depth spread between
-  10 kb blocks.
+- **KIV-2 copies:** mean depth of the 1977 core 31-mers of the KIV-2 block (six times in GRCh38,
+  nowhere else, and in every KIV-2 copy of at least 80 % of 156 assembled haplotypes), relative to
+  the single-copy part of LPA, with an interval from the depth spread between 10 kb blocks.
 - **Alleles:** 580 31-mers that only part of the KIV-2 alleles carry; two peaks at p and 1−p give
   the split.
 - **Variants:** binomial genotypes from the 31-mers around each site.
@@ -73,32 +73,38 @@ the same reads.
 
 | 145 check samples (KIV-2 copies, both chromosomes) | lpa-wgs | KILDA |
 |---|---|---|
-| mean absolute error | 0.75 | 3.44 |
-| median error | −0.05 | −3.25 |
-| within 1 copy | 104 | 5 |
-| within 2 copies | 139 | 19 |
-| 95 % interval covers the truth | 143 | (none given) |
+| mean absolute error | 0.57 | 3.44 |
+| median error | −0.09 | −3.25 |
+| within 1 copy | 124 | 5 |
+| within 2 copies | 142 | 19 |
+| 95 % interval covers the truth | 144 | (none given) |
 
 | 78 development samples | lpa-wgs | KILDA |
 |---|---|---|
-| mean absolute error | 0.76 | 3.59 |
-| within 1 copy | 58 | 0 |
-| within 2 copies | 74 | 10 |
-| 95 % interval covers the truth | 78 | (none given) |
+| mean absolute error | 0.64 | 3.59 |
+| within 1 copy | 62 | 0 |
+| within 2 copies | 76 | 10 |
+| 95 % interval covers the truth | 77 | (none given) |
 
 Genotypes: lpa-wgs called all 434 known genotypes of the check set and all 234 of the development
 set right; KILDA reported one wrong carrier status (rs41272114). The allele split succeeded in 63 of
-145 check samples with a mean error of 1.07 copies for the smaller allele (40 of 78, 1.13 in
+145 check samples with a mean error of 0.88 copies for the smaller allele (40 of 78, 0.94 in
 development).
+
+In the development set the interval misses one sample, HG01891: the estimate is 59.0 copies, its
+assembly has 53. Its 31-mers that stand in only 5 to 47 copies of the assembly have the depth
+per copy of the other samples (1.04 to 1.07 times the single-copy depth), those in all 53 copies
+have 1.15, which points to KIV-2 copies that the assembly lacks
+([validation](validation/README.md#one-sample-against-its-assembly)).
 
 Fewer reads (`validation/results/depth`, the same pairs dropped for both tools):
 
 | depth (145 check samples) | lpa-wgs MAE | KILDA MAE | lpa-wgs within 1 | KILDA within 1 | interval covers |
 |---|---|---|---|---|---|
-| 30x | 0.75 | 3.44 | 104 | 5 | 143/145 |
-| 15x | 0.87 | 3.42 | 87 | 8 | 144/145 |
-| 10x | 0.95 | 3.50 | 90 | 9 | 145/145 |
-| 5x | 1.15 | 3.57 | 76 | 12 | 145/145 |
+| 30x | 0.57 | 3.44 | 124 | 5 | 144/145 |
+| 15x | 0.78 | 3.42 | 101 | 8 | 145/145 |
+| 10x | 0.87 | 3.50 | 97 | 9 | 145/145 |
+| 5x | 1.08 | 3.57 | 79 | 12 | 145/145 |
 
 At 5x lpa-wgs reports 250 of 434 genotypes as uncertain (quality below 20) rather than guessing
 (10x: 35); none of its genotypes was wrong at any depth.
@@ -115,13 +121,18 @@ Consortium (HGSVC3) that are in no other set, measured once with the frozen vers
 | within 2 copies | 55 | 6 |
 | 95 % interval covers the truth | 56 | (none given) |
 
+The core 31-mers came after this measurement and were decided on the development and check
+samples. With them the same 57 samples, which are no longer unseen, give a mean error of 0.67 copies,
+48 within one copy, and the interval covers 56 (`validation/results/unseen_again.txt`).
+
 Genotypes on the unseen set: 170 right, none wrong (one with unknown truth). Other inputs: three
-GRCh37 alignments (`grch37.txt`, mean error 0.89) and two whole 30x genomes (`wholegenome.txt`,
+GRCh37 alignments (`grch37.txt`, mean error 0.57) and two whole 30x genomes (`wholegenome.txt`,
 0.14; KILDA 1.95).
 
 ## Run time
 
-MacBook Air (Apple M5, 16 GB), HG002 at 30x (truth 38 copies), `validation/results/timing`:
+MacBook Air (Apple M5, 16 GB), HG002 at 30x (truth 38 copies), `validation/results/timing`,
+measured with version 0.1.0, before the core 31-mers:
 
 | | lpa-wgs | KILDA |
 |---|---|---|

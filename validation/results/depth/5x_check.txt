@@ -1,7 +1,7 @@
 # check 5x (167 per mille of the read pairs): 145 samples listed, 145 with both haplotypes in the truth
-lpa-wgs KIV-2	n 145	MAE 1.15	median error -0.10	within 1 76	within 2 124	max 4.5	CI95 covers 145/145
+lpa-wgs KIV-2	n 145	MAE 1.08	median error -0.15	within 1 79	within 2 126	max 4.6	CI95 covers 145/145
 KILDA KIV-2	n 145	MAE 3.57	median error -3.22	within 1 12	within 2 26	max 8.6
-lpa-wgs allele split	63 of 145 split	smaller allele MAE 1.60	within 1 21	within 2 44	over 3 9
+lpa-wgs allele split	63 of 145 split	smaller allele MAE 1.63	within 1 29	within 2 38	over 3 9
 genotype	rs10455872	KILDA	right (carrier)	143
 genotype	rs10455872	KILDA	wrong (carrier)	1
 genotype	rs10455872	lpa-wgs	right	76

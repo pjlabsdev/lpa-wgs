@@ -4,7 +4,11 @@ All 31-mers are canonical (a 31-mer and its reverse complement count as one). Th
 at start from the GRCh38 window chr6:160 450 000-160 700 000 (built in, public domain):
 
 - **KIV-2 31-mers**: occur exactly six times in the window, once in each KIV-2 copy of GRCh38
-  (spacing 5-6 kb).
+  (spacing 5-6 kb): 2737 after the genome filter.
+- **Core KIV-2 31-mers**: the 1977 of them that stand in every KIV-2 copy (their count is the most
+  frequent count of the haplotype) in at least 80 % of the 156 development haplotypes (HPRC
+  assemblies; `data/kiv2_core_31mers.txt`, made by `lpa-wgs-validate core`). The other 760 are
+  missing in some copies of many haplotypes (KIV-2 subtypes).
 - **Single-copy 31-mers**: occur once in the window, inside LPA but outside the KIV-2 block.
 - **Variant 31-mers**: for rs10455872, rs3798220 and rs41272114 the reference and alternative
   31-mers over the variant, where the reference 31-mer is unique in the window and the
@@ -16,8 +20,14 @@ at start from the GRCh38 window chr6:160 450 000-160 700 000 (built in, public d
 
 Every read is cut into 31-mers and each panel 31-mer is counted.
 
-**KIV-2 copies** = 2 x mean count of the KIV-2 31-mers / mean count of the single-copy 31-mers,
-both including 31-mers with count 0. The 95 % interval is copies x (1 +- 1.96 x CV), CV being the
+**KIV-2 copies** = 2 x mean count of the core KIV-2 31-mers / mean count of the single-copy
+31-mers / 1.033, both means including 31-mers with count 0. The factor is the depth of a core
+31-mer per assembled copy in units of the mean single-copy depth (median of the 78 development
+samples). Its cause are single-copy 31-mers that a sample does not carry because of its own
+variants: in the assemblies a haplotype lacks 2.5 % of them on average, while a core 31-mer stands
+in every copy by choice. `LPA_KIV2_CORE=0` takes all KIV-2 31-mers without the factor, as up to
+0.1: samples with KIV-2 copies that lack some 31-mers then count too low and the others too high
+(mean absolute error 0.75 instead of 0.57 copies on the check samples). The 95 % interval is copies x (1 +- 1.96 x CV), CV being the
 spread of the mean depth between 10-kb blocks of the single-copy part (blocks with at least 2000
 31-mers): no depth ratio can be known better than these blocks agree.
 

@@ -65,7 +65,7 @@ pub fn build(db: &Db, c: &Counts, cn: &CopyNumber, split: Option<&AlleleSplit>, 
     let starts: Vec<usize> = places.iter().filter(|p| p.len() == most && most > 0).min_by_key(|p| p[0]).cloned().unwrap_or_default();
     let unit = if starts.len() >= 2 { (starts[starts.len() - 1] - starts[0]) / (starts.len() - 1) } else { 5_500 };
 
-    // KIV-2 profile: copies estimated by each KIV-2 31-mer (2 x count / single-copy depth), as the
+    // KIV-2 profile: copies estimated by each KIV-2 31-mer (2 x count / single-copy depth / depth of a copy, cn::copy_depth), as the
     // median per bin of its first place along the repeat unit, counted from the first 31-mer of
     // the panel; flat when every part of the repeat is present in every copy
     let first: Vec<usize> = places.iter().map(|p| p.first().copied().unwrap_or(usize::MAX)).collect();
@@ -78,7 +78,7 @@ pub fn build(db: &Db, c: &Counts, cn: &CopyNumber, split: Option<&AlleleSplit>, 
         }
         let off = (p - s0) % unit;
         if cn.norm_depth > 0.0 {
-            bins[(off / PROFILE_BIN).min(nb - 1)].push(2.0 * c.kiv2[j] as f64 / cn.norm_depth);
+            bins[(off / PROFILE_BIN).min(nb - 1)].push(2.0 * c.kiv2[j] as f64 / cn.norm_depth / crate::cn::copy_depth());
         }
     }
     let profile: Vec<Value> = bins
