@@ -3,6 +3,7 @@
 | Variable | Default | Effect |
 |---|---|---|
 | `LPA_GENOME_FILTER` | on | `0` keeps the panel 31-mers that also occur elsewhere in GRCh38 |
+| `LPA_KIV2_CORE` | on | `0` counts the KIV-2 copies from all 2737 KIV-2 31-mers without the factor 1.033, as up to 0.1; the output is then byte-identical to that version |
 | `LPA_ALLELES` | on | `0` leaves out the split between the alleles; PREFIX.tsv and PREFIX.json are then byte-identical to the version without it |
 | `LPA_GT_READS` | on | `0` takes the genotype from the median 31-mer counts at the site instead of one vote per read |
 | `LPA_MIN_GQ` | 20 | genotype quality needed for a call |

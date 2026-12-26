@@ -19,18 +19,43 @@ pub struct CopyNumber {
     pub block_cv: f64,
 }
 
-/// diploid KIV-2 copies = 2 x mean count of the KIV-2 31-mers (each present once per KIV-2 copy
-/// of GRCh38) / mean count of the single-copy 31-mers, both over all their 31-mers including
-/// those with count 0. Measured on 223 HPRC samples against their assemblies: mean absolute
-/// error 0.75 copies, no slope (y = 1.00x + 0.2).
+/// The depth of a core KIV-2 31-mer per assembled KIV-2 copy, in units of the mean single-copy
+/// depth: median of the 78 development samples (HPRC assemblies), 3.3 % above 1. The cause are
+/// single-copy 31-mers that the sample does not carry because of its own variants: in the
+/// assemblies of the 223 development and check samples a haplotype lacks 2.5 % of them on average
+/// (0.9 % spread), and with only the 31-mers that both haplotypes carry the median is 1.005. A
+/// core 31-mer stands in every copy by choice, so it has no such loss.
+const CORE_DEPTH: f64 = 1.033;
+
+/// what the depth of one KIV-2 copy is in units of the single-copy depth (1 with LPA_KIV2_CORE=0)
+pub fn copy_depth() -> f64 {
+    if crate::db::core_on() { CORE_DEPTH } else { 1.0 }
+}
+
+/// diploid KIV-2 copies = 2 x mean count of the core KIV-2 31-mers (each in every KIV-2 copy) /
+/// mean count of the single-copy 31-mers / CORE_DEPTH, both means over all their 31-mers
+/// including those with count 0. Measured against the assemblies: mean absolute error 0.64
+/// copies on 78 development and 0.57 on 145 check samples. LPA_KIV2_CORE=0 takes all KIV-2
+/// 31-mers without the factor, as up to 0.1 (0.76 and 0.75): 31-mers that are missing in some
+/// copies made samples with such copies count too low and the others too high.
 pub fn copy_number(db: &Db, c: &Counts) -> Option<CopyNumber> {
+    copy_number_with(db, c, crate::db::core_on())
+}
+
+/// `core`: from the core KIV-2 31-mers (default) or from all of them (LPA_KIV2_CORE=0)
+fn copy_number_with(db: &Db, c: &Counts, core: bool) -> Option<CopyNumber> {
     let mean = |v: &[u32]| v.iter().map(|&x| x as f64).sum::<f64>() / v.len().max(1) as f64;
-    let kd = mean(&c.kiv2);
+    let (kd, unit) = if core {
+        let v: Vec<u32> = c.kiv2.iter().zip(&db.core).filter(|(_, k)| **k).map(|(x, _)| *x).collect();
+        (mean(&v), CORE_DEPTH)
+    } else {
+        (mean(&c.kiv2), 1.0)
+    };
     let nd = mean(&c.norm);
     if nd <= 0.0 {
         return None;
     }
-    let cn = 2.0 * kd / nd;
+    let cn = 2.0 * kd / nd / unit;
     // depth of 10-kb blocks of the normalisation 31-mers; their spread bounds how well any
     // depth ratio can be known (measured: 2-4 % between samples)
     let mut blocks: std::collections::BTreeMap<usize, (f64, usize)> = Default::default();
@@ -51,13 +76,15 @@ pub fn copy_number(db: &Db, c: &Counts) -> Option<CopyNumber> {
         "copy_number",
         "KIV-2",
         &format!("{:.2} copies (95 % {:.2}-{:.2})", r.kiv2, r.low, r.high),
-        "2 x mean count of the KIV-2 31-mers / mean count of the single-copy LPA 31-mers; interval 1.96 x copies x spread of the 10-kb block depths",
-        json!({"kiv2_31mers": c.kiv2.len(), "kiv2_31mers_zero": zero, "kiv2_depth": kd, "norm_31mers": c.norm.len(), "norm_depth": nd,
+        if core { "2 x mean count of the core KIV-2 31-mers / mean count of the single-copy LPA 31-mers / 1.033; interval 1.96 x copies x spread of the 10-kb block depths" } else { "2 x mean count of the KIV-2 31-mers / mean count of the single-copy LPA 31-mers; interval 1.96 x copies x spread of the 10-kb block depths" },
+        json!({"kiv2_31mers": c.kiv2.len(), "kiv2_31mers_zero": zero, "kiv2_core_31mers": if core { db.core.iter().filter(|x| **x).count() } else { 0 }, "kiv2_depth": kd, "norm_31mers": c.norm.len(), "norm_depth": nd,
                "blocks_used": bm.len(), "blocks_below_2000_31mers": blocks.len() - bm.len(), "block_cv": cv}),
     );
     if runlog::traced("kiv2") {
         let b: Vec<_> = blocks.iter().map(|(k, (s, n))| json!({"start": k * 10_000, "31mers": n, "mean": s / *n as f64, "used": *n >= 2000})).collect();
         runlog::trace("kiv2", "depth of the 10-kb blocks of the single-copy LPA 31-mers", json!({"blocks": b}));
+        // every KIV-2 31-mer in the order of the panel (sorted as 2-bit numbers, A < C < G < T)
+        runlog::trace("kiv2", "count of every KIV-2 31-mer, in the order of the panel, and which of them are core 31-mers", json!({"counts": c.kiv2, "core": db.core}));
     }
     Some(r)
 }
@@ -161,7 +188,7 @@ pub struct AlleleSplit {
 /// split of the KIV-2 copies between the two alleles: a marker that covers all copies of one
 /// allele and none of the other counts at fraction p = copies of that allele / all copies of the
 /// KIV-2 31-mer depth; the split p is where markers pile up both at p and at 1 - p.
-/// Measured on 145 HPRC check samples: 63 split, smaller allele mean absolute error 1.07 copies.
+/// Measured on 145 HPRC check samples: 63 split, smaller allele mean absolute error 0.88 copies.
 pub fn allele_split(cn: &CopyNumber, c: &Counts) -> Option<AlleleSplit> {
     const W: f64 = 0.03;
     const MIN: u32 = 40;
@@ -229,6 +256,14 @@ mod tests {
     /// KIV-2 copies), haplotype B with `extra` more KIV-2 copies and the alternative allele of
     /// rs10455872. Expected: KIV-2 12 + extra, rs10455872 0/1, the other two 0/0.
     fn run(extra: usize) -> (CopyNumber, Vec<Genotype>) {
+        let (cn, _, g) = run_with(extra, false);
+        (cn, g)
+    }
+
+    /// `subtype`: the extra copies are of a KIV-2 subtype, with one changed base wherever no core
+    /// 31-mer covers it, so they lack non-core KIV-2 31-mers only. Returns the copy number from
+    /// the core 31-mers, the one from all KIV-2 31-mers and the genotypes.
+    fn run_with(extra: usize, subtype: bool) -> (CopyNumber, CopyNumber, Vec<Genotype>) {
         let db = Db::load();
         let w = db.window.clone();
         // copy starts from one KIV-2 31-mer that occurs six times
@@ -236,7 +271,22 @@ mod tests {
         let mut pos = vec![];
         kmers(&w, |i, k| if k == k0 { pos.push(i) });
         assert_eq!(pos.len(), 6);
-        let unit = w[pos[0]..pos[1]].to_vec();
+        let mut unit = w[pos[0]..pos[1]].to_vec();
+        if subtype {
+            // starts of the core 31-mers in the unit
+            let mut core = vec![false; unit.len()];
+            kmers(&unit, |i, k| if let Ok(j) = db.kiv2.binary_search(&k) { core[i] = db.core[j] });
+            let (mut last, mut changed) = (0usize, 0);
+            for p in 31..unit.len() - 31 {
+                // the 31-mers over base p start at p-30..=p
+                if p >= last + 31 && core[p - 30..=p].iter().all(|x| !x) {
+                    unit[p] = match unit[p] { b'A' => b'C', b'C' => b'A', b'G' => b'T', _ => b'G' };
+                    last = p;
+                    changed += 1;
+                }
+            }
+            assert!(changed > 20, "{changed} bases changed");
+        }
         let mut b = w[..pos[1]].to_vec();
         for _ in 0..extra {
             b.extend_from_slice(&unit);
@@ -249,14 +299,29 @@ mod tests {
         tile(&mut col, &w, 20);
         tile(&mut col, &b, 20);
         let c = col.finish();
-        (copy_number(&db, &c).unwrap(), genotypes(&c))
+        (copy_number_with(&db, &c, true).unwrap(), copy_number_with(&db, &c, false).unwrap(), genotypes(&c))
+    }
+
+    /// Copies of a KIV-2 subtype that lack non-core 31-mers count in full with the core 31-mers
+    /// and too low with all KIV-2 31-mers (LPA_KIV2_CORE=0), the error of the version up to 0.1.
+    #[test]
+    fn subtype_copies_count_in_full() {
+        let (core, all, _) = run_with(20, true);
+        let want = 32.0;
+        assert!((core.kiv2 * CORE_DEPTH - want).abs() < 0.5, "core: {} copies, expected {want}", core.kiv2 * CORE_DEPTH);
+        assert!(all.kiv2 < want - 1.0, "all KIV-2 31-mers: {} copies, expected clearly below {want}", all.kiv2);
+        // without subtype copies both agree
+        let (core, all, _) = run_with(20, false);
+        assert!((core.kiv2 * CORE_DEPTH - all.kiv2).abs() < 0.3, "{} and {}", core.kiv2 * CORE_DEPTH, all.kiv2);
     }
 
     #[test]
     fn synthetic_copy_number_and_genotypes() {
         for extra in [0, 9, 20] {
             let (cn, g) = run(extra);
-            let want = 12.0 + extra as f64;
+            // error-free reads of the reference itself carry every single-copy 31-mer, so the
+            // loss that CORE_DEPTH makes up for in real samples is absent here
+            let want = (12.0 + extra as f64) / CORE_DEPTH;
             assert!((cn.kiv2 - want).abs() < 0.5, "extra {extra}: {} copies, expected {want}", cn.kiv2);
             assert!(cn.low <= want && want <= cn.high, "extra {extra}: interval {}-{}", cn.low, cn.high);
             let calls: Vec<&str> = g.iter().map(|x| x.call.as_str()).collect();

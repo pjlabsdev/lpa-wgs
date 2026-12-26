@@ -181,6 +181,7 @@ pub fn file_info(p: &str) -> Value {
 pub const KNOBS: &[(&str, &str)] = &[
     ("LPA_GENOME_FILTER", "on (0: keep the 31-mers that also occur elsewhere in GRCh38)"),
     ("LPA_ALLELES", "on (0: no split of the KIV-2 copies between the alleles; output as before the split)"),
+    ("LPA_KIV2_CORE", "on (0: copies from all KIV-2 31-mers without the factor 1.033, as up to 0.1)"),
     ("LPA_GT_READS", "on (0: genotype from the median 31-mer counts at the site, not one vote per read)"),
     ("LPA_MIN_GQ", "20 (genotype quality needed for a call, else uncertain)"),
     ("LPA_TRACE", "none (subjects followed in detail: rs10455872, rs3798220, rs41272114, kiv2, alleles)"),

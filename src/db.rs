@@ -49,11 +49,31 @@ pub struct Db {
     pub markers: Vec<u64>,
     /// distinct window 31-mers left out because they also occur elsewhere in GRCh38
     pub filtered: usize,
+    /// per KIV-2 31-mer: is it a core 31-mer (in every KIV-2 copy of most assembled haplotypes)
+    pub core: Vec<bool>,
 }
 
 /// LPA_GENOME_FILTER=0 keeps the 31-mers that also occur elsewhere in GRCh38
 pub fn genome_filter_on() -> bool {
     std::env::var("LPA_GENOME_FILTER").as_deref() != Ok("0")
+}
+
+/// LPA_KIV2_CORE=0 counts the copies from all KIV-2 31-mers, as up to 0.1
+pub fn core_on() -> bool {
+    std::env::var("LPA_KIV2_CORE").as_deref() != Ok("0")
+}
+
+/// Core KIV-2 31-mers: those of the panel that stand in every KIV-2 copy of at least 80 % of the
+/// 156 development haplotypes (lpa-wgs-validate core). The other 760 are missing in some copies
+/// of many haplotypes (KIV-2 subtypes), so with them a sample with such copies counted too low and
+/// one without them too high.
+fn core_kmers() -> ahash::AHashSet<u64> {
+    let txt = include_str!("../data/kiv2_core_31mers.txt");
+    let mut v = ahash::AHashSet::new();
+    for l in txt.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+        kmers(l.trim().as_bytes(), |_, k| { v.insert(k); });
+    }
+    v
 }
 
 fn allele_markers() -> Vec<u64> {
@@ -164,7 +184,9 @@ impl Db {
             let keep: Vec<usize> = (0..r.len()).filter(|&j| at.get(&r[j]).map_or(0, |v| v.len()) == 1 && !at.contains_key(&a[j]) && !outside.contains(&r[j])).collect();
             snp_kmers.push((keep.iter().map(|&j| r[j]).collect(), keep.iter().map(|&j| a[j]).collect()));
         }
-        Db { window, kiv2, norm, norm_pos, snp_kmers, markers: allele_markers(), filtered: outside.len() }
+        let ck = core_kmers();
+        let core = kiv2.iter().map(|k| ck.contains(k)).collect();
+        Db { window, kiv2, norm, norm_pos, snp_kmers, markers: allele_markers(), filtered: outside.len(), core }
     }
 }
 
@@ -179,6 +201,7 @@ mod tests {
         // the counts the prototype was measured with
         assert_eq!(db.kiv2.len(), 2737);
         assert_eq!(db.markers.len(), 580);
+        assert_eq!(db.core.iter().filter(|x| **x).count(), 1977);
         assert!(db.norm.len() > 75_000);
         for (r, a) in &db.snp_kmers {
             assert!(r.len() >= 10 && r.len() == a.len(), "{} 31-mers", r.len());

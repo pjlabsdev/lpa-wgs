@@ -7,6 +7,7 @@
 //! figures of the paper.
 //!
 //! lpa-wgs-validate truth HAP.fa...   (one truth line per haplotype sequence, see truth())
+//! lpa-wgs-validate core SHARE HAP.fa...   (the core KIV-2 31-mers of data/kiv2_core_31mers.txt, see core())
 //!
 //! TRUTH.tsv: sample, haplotype (1/2), status (ok), contig, length, N bases, median, KIV-2 copies,
 //! agreement, then rsID=base for each variant. A sample counts only with both haplotypes ok.
@@ -169,8 +170,55 @@ fn truth(path: &str) -> String {
     format!("{sample}\t{hap}\tok\t{contig}\t{}\t{nn}\t{med}\t{mode}\t{agree}/{}\t{}", seq.len(), six.len(), alle.join("\t"))
 }
 
+/// Core KIV-2 31-mers from assembly haplotypes: of the 31-mers of the program's KIV-2 panel, those
+/// that stand in every KIV-2 copy (their count is the most frequent count of the haplotype) in at
+/// least `share` of the given haplotypes. Prints the file data/kiv2_core_31mers.txt.
+fn core(share: f64, paths: &[String]) -> String {
+    use lpawgs::db::{Db, K, kmers};
+    let db = Db::load();
+    let idx: HashMap<u64, usize> = db.kiv2.iter().enumerate().map(|(i, k)| (*k, i)).collect();
+    let mut full = vec![0usize; db.kiv2.len()];
+    for p in paths {
+        let t = read(p);
+        let seq: Vec<u8> = t.lines().skip(1).flat_map(|x| x.trim().bytes()).map(|b| b.to_ascii_uppercase()).collect();
+        let mut c = vec![0u32; db.kiv2.len()];
+        kmers(&seq, |_, k| {
+            if let Some(&i) = idx.get(&k) {
+                c[i] += 1;
+            }
+        });
+        let mut hist: BTreeMap<u32, usize> = BTreeMap::new();
+        for x in &c {
+            *hist.entry(*x).or_default() += 1;
+        }
+        let mode = hist.iter().max_by_key(|(c, n)| (**n, std::cmp::Reverse(**c))).map(|(c, _)| *c).unwrap_or(0);
+        for (i, x) in c.iter().enumerate() {
+            if *x == mode {
+                full[i] += 1;
+            }
+        }
+    }
+    let need = (share * paths.len() as f64).ceil() as usize;
+    let text = |k: u64| -> String { (0..K).rev().map(|i| b"ACGT"[((k >> (2 * i)) & 3) as usize] as char).collect() };
+    let keep: Vec<String> = db.kiv2.iter().zip(&full).filter(|(_, n)| **n >= need).map(|(k, _)| text(*k)).collect();
+    format!(
+        "# KIV-2 core 31-mers (canonical): {} of the {} KIV-2 31-mers of the panel that stand in every KIV-2 copy of at least {:.0} % of {} development haplotypes (HPRC assemblies; lpa-wgs-validate core)\n{}\n",
+        keep.len(),
+        db.kiv2.len(),
+        share * 100.0,
+        paths.len(),
+        keep.join("\n")
+    )
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
+    if a.first().map(|x| x.as_str()) == Some("core") {
+        // lpa-wgs-validate core SHARE HAP.fa...
+        let share: f64 = a.get(1).and_then(|x| x.parse().ok()).unwrap_or_else(|| die("core SHARE HAP.fa..."));
+        print!("{}", core(share, &a[2..]));
+        return;
+    }
     if a.first().map(|x| x.as_str()) == Some("truth") {
         for p in &a[1..] {
             println!("{}", truth(p));

@@ -58,5 +58,6 @@ last line.
 ## Following one subject
 
 `--trace rs10455872,kiv2,alleles` (or `LPA_TRACE=...`) adds `trace` events: for a variant the count
-of every reference and alternative 31-mer, for `kiv2` the depth of every 10-kb block, for
+of every reference and alternative 31-mer, for `kiv2` the depth of every 10-kb block and the count of every KIV-2 31-mer (in the order of the
+panel, with a flag for the core 31-mers), for
 `alleles` the histogram of the marker fractions.

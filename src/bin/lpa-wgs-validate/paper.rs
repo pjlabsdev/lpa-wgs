@@ -400,6 +400,8 @@ struct Data {
     check_points: Vec<(f64, f64, Option<f64>)>,
     dev_points: Vec<(f64, f64, Option<f64>)>,
     unseen_points: Vec<(f64, f64, Option<f64>)>,
+    /// the unseen samples again with this version
+    again_points: Vec<(f64, f64, Option<f64>)>,
     depth: Vec<(String, [(f64, f64); 2])>,
 }
 
@@ -435,13 +437,24 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
         v.insert(
             "unseen_par".into(),
             format!(
-                "On the {} unseen HGSVC samples, measured once with the frozen version, the mean absolute error was {} copies (KILDA {}), {} of {} were within one copy and the 95 % interval covered the truth in {} of {}. {} of {} genotypes were right, {} uncertain and {} wrong.",
+                "On the {} unseen HGSVC samples, measured once with the frozen version 0.1.0, which counted with all KIV-2 31-mers, the mean absolute error was {} copies (KILDA {}), {} of {} were within one copy and the 95 % interval covered the truth in {} of {}. {} of {} genotypes were right, {} uncertain and {} wrong.",
                 v["un_n"], v["un_mae"], v["un_k_mae"], v["un_w1"], v["un_n"], v["un_ci"], v["un_n"], v["un_gt_right"], v["un_gt_n"], v["un_gt_unc"], v["un_gt_wrong"]
             ),
         );
-        let sum = format!(" On {} unseen samples, measured once with the frozen version, it was {} copies (KILDA {}).", v["un_n"], v["un_mae"], v["un_k_mae"]);
+        // the same samples with this version: no longer unseen, the core 31-mers were chosen later
+        // (on the development samples alone)
+        let again = format!("{res}/unseen_again.txt");
+        if std::path::Path::new(&again).exists() {
+            set_values(&mut v, "ua", &Res::load(&again));
+            let add = format!(
+                " With the core 31-mers, which were chosen later on the development samples alone, the same {} samples, no longer unseen, gave {} copies, {} within one copy and an interval that covered the truth in {} of {}.",
+                v["ua_n"], v["ua_mae"], v["ua_w1"], v["ua_ci"], v["ua_n"]
+            );
+            v.get_mut("unseen_par").unwrap().push_str(&add);
+        }
+        let sum = format!(" On {} unseen samples, measured once with the frozen version 0.1.0, it was {} copies (KILDA {}).", v["un_n"], v["un_mae"], v["un_k_mae"]);
         v.insert("unseen_sum".into(), sum);
-        let hl = format!("\n- On {} unseen genomes, measured once: mean error {} copies against {} for KILDA, {} wrong genotypes.", v["un_n"], v["un_mae"], v["un_k_mae"], v["un_gt_wrong"]);
+        let hl = format!("\n- On {} unseen genomes, measured once with version 0.1.0: mean error {} copies against {} for KILDA, {} wrong genotypes.", v["un_n"], v["un_mae"], v["un_k_mae"], v["un_gt_wrong"]);
         v.insert("unseen_hl".into(), hl);
     } else {
         v.insert("unseen_sum".into(), String::new());
@@ -473,7 +486,9 @@ fn values(res: &str, version: &str, date: &str, doi: &str, fin: bool) -> Data {
     let dev_points = points(&format!("{res}/dev_points.tsv"));
     // a draft before the unseen set is measured has no unseen points: the box plot then has no such row
     let unseen_points = if unseen { points(&format!("{res}/unseen_points.tsv")) } else { vec![] };
-    Data { v, check_points, dev_points, unseen_points, depth }
+    let again = format!("{res}/unseen_again_points.tsv");
+    let again_points = if std::path::Path::new(&again).exists() { points(&again) } else { vec![] };
+    Data { v, check_points, dev_points, unseen_points, again_points, depth }
 }
 
 pub fn main(a: &[&str]) {
@@ -508,7 +523,7 @@ pub fn main(a: &[&str]) {
         ("fig1.svg".to_string(), fig_schema().into_bytes()),
         ("fig2.svg".to_string(), fig_scatter(&d.check_points, &format!("KIV-2 copies, estimate against truth, {n} check samples (30x)")).into_bytes()),
         ("fig4.svg".to_string(), fig_depth(&d.depth, &format!("Error by sequencing depth, {n} check samples")).into_bytes()),
-        ("fig3.svg".to_string(), fig_box(&[("development", &d.dev_points[..]), ("check", &d.check_points[..]), ("unseen", &d.unseen_points[..])].into_iter().filter(|(_, p)| !p.is_empty()).collect::<Vec<_>>(), "Error of the KIV-2 copy number per sample (30x)").into_bytes()),
+        ("fig3.svg".to_string(), fig_box(&[("development", &d.dev_points[..]), ("check", &d.check_points[..]), ("unseen (0.1.0)", &d.unseen_points[..]), ("same, again", &d.again_points[..])].into_iter().filter(|(_, p)| !p.is_empty()).collect::<Vec<_>>(), "Error of the KIV-2 copy number per sample (30x)").into_bytes()),
     ];
     let (pdf, pages) = pdf_bytes(&src, &figs);
     if let Some(p) = html {
